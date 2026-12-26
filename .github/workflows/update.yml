@@ -4,7 +4,9 @@ on:
     branches: [main]
   workflow_dispatch:
   schedule:
-    - cron: "17,47 * * * *" # twice an hour; GitHub may start it late
+    # Times are UTC. GitHub may start a run late.
+    - cron: "17,47 * * * 2-4" # Tuesday to Thursday: twice an hour
+    - cron: "2,17,32,47 * * * 5,6,0,1" # Friday to Monday, when most events are held: every 15 minutes
 
 permissions:
   contents: read
