@@ -1,0 +1,55 @@
+name: Update and publish site
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+  schedule:
+    - cron: "17,47 * * * *" # twice an hour; GitHub may start it late
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: site
+  cancel-in-progress: false
+
+jobs:
+  site:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      # Results already downloaded are kept between runs.
+      - uses: actions/cache/restore@v4
+        with:
+          path: data
+          key: vex-data-${{ github.run_id }}
+          restore-keys: vex-data-
+      # The first run puts the saved data online right away; the full download comes with the next one.
+      - id: update
+        run: npm run update
+        env:
+          VEX_API_KEY: ${{ secrets.VEX_API_KEY }}
+          TIME_LIMIT_MINUTES: ${{ github.event_name == 'push' && '3' || '300' }}
+      - if: always() && hashFiles('data/vex.db') != ''
+        uses: actions/cache/save@v4
+        with:
+          path: data
+          key: vex-data-${{ github.run_id }}-${{ github.run_attempt }}
+      # A scheduled run never replaces the live site with older saved data.
+      - if: steps.update.outputs.fresh == 'true' || github.event_name != 'schedule'
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - if: steps.update.outputs.fresh == 'true' || github.event_name != 'schedule'
+        id: deploy
+        uses: actions/deploy-pages@v4
