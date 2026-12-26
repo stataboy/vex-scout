@@ -20,23 +20,33 @@ if (!key) {
 mkdirSync("data", { recursive: true });
 const db = createClient({ url: "file:data/vex.db", timeout: 15000 });
 await createTables(db);
+const meta = async (k) => (await db.execute({ sql: `SELECT value FROM meta WHERE key=?`, args: [k] })).rows[0]?.value;
+const setMeta = (k, v) => db.execute({ sql: `INSERT OR REPLACE INTO meta VALUES (?,?)`, args: [k, v] });
+const complete = await meta("complete"); // set once a whole season has been downloaded
 const api = vexClient({ key });
-const events = await fetchEvents(api, season);
-if (!events.length) throw new Error(`VEX returned no events for season ${season}.`);
-
-const tagged = (await db.execute(`SELECT value FROM meta WHERE key='regions_at'`)).rows[0]?.value;
-if (!tagged || Date.now() - Date.parse(tagged) > 864e5) { // once a day is plenty
-  const found = await tagEventRegions(api, db, season, events.length);
-  console.log("Split regions matched:", Object.values(found).filter(Boolean).length);
-  await db.execute({ sql: `INSERT OR REPLACE INTO meta VALUES ('regions_at', ?)`, args: [new Date().toISOString()] });
+let events = [], result;
+try {
+  events = await fetchEvents(api, season);
+  if (!events.length) throw new Error(`VEX returned no events for season ${season}.`);
+  const tagged = await meta("regions_at");
+  if (!tagged || Date.now() - Date.parse(tagged) > 864e5) { // once a day is plenty
+    const found = await tagEventRegions(api, db, season, events.length);
+    console.log("Split regions matched:", Object.values(found).filter(Boolean).length);
+    await setMeta("regions_at", new Date().toISOString());
+  }
+  result = await syncAll(api, db, events, { log: console.log, until: Date.now() + minutes * 60_000 });
+} catch (e) {
+  if (!e.limited) { report(false); throw e; }
+  console.log("VEX asked us to slow down.");
+  result = { ranOut: true };
 }
-const result = await syncAll(api, db, events, { log: console.log, until: Date.now() + minutes * 60_000 });
 console.log(result);
-if (result.ranOut) {
-  console.log("Out of time before every event was downloaded. The next run carries on from here.");
+if (result.ranOut && !complete) {
+  console.log("The first full download is not finished. The next run carries on from here.");
   report(false);
   process.exit(0);
 }
+if (!result.ranOut && !result.failed) await setMeta("complete", new Date().toISOString());
 
 // If VEX had trouble, keep the site as it is rather than publish results with holes in them.
 if (result.failed > 0.05 * events.length) {

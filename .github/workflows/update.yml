@@ -39,17 +39,17 @@ jobs:
         run: npm run update
         env:
           VEX_API_KEY: ${{ secrets.VEX_API_KEY }}
-          TIME_LIMIT_MINUTES: ${{ github.event_name == 'push' && '3' || '300' }}
+          TIME_LIMIT_MINUTES: ${{ github.event_name == 'push' && '1' || '300' }}
       - if: always() && hashFiles('data/vex.db') != ''
         uses: actions/cache/save@v4
         with:
           path: data
           key: vex-data-${{ github.run_id }}-${{ github.run_attempt }}
-      # A scheduled run never replaces the live site with older saved data.
-      - if: steps.update.outputs.fresh == 'true' || github.event_name != 'schedule'
+      # Only a push may publish the data saved in the repository; other runs publish fresh results or nothing.
+      - if: ${{ !cancelled() && (steps.update.outputs.fresh == 'true' || github.event_name == 'push') }}
         uses: actions/upload-pages-artifact@v3
         with:
           path: site
-      - if: steps.update.outputs.fresh == 'true' || github.event_name != 'schedule'
+      - if: ${{ !cancelled() && (steps.update.outputs.fresh == 'true' || github.event_name == 'push') }}
         id: deploy
         uses: actions/deploy-pages@v4
