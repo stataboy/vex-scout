@@ -4,6 +4,7 @@ import { appendFileSync, mkdirSync } from "node:fs";
 import { vexClient } from "../lib/vex.js";
 import { createTables, tagEventRegions } from "../lib/store.js";
 import { fetchEvents, syncAll } from "../lib/sync.js";
+import { saveCalendar, syncRosters } from "../lib/calendar.js";
 import { exportSite } from "../lib/export.js";
 
 const season = process.env.VEX_SEASON_ID || "204"; // V5RC Override 2026-27
@@ -28,6 +29,7 @@ let events = [], result;
 try {
   events = await fetchEvents(api, season);
   if (!events.length) throw new Error(`VEX returned no events for season ${season}.`);
+  await saveCalendar(db, events);
   const tagged = await meta("regions_at");
   if (!tagged || Date.now() - Date.parse(tagged) > 864e5) { // once a day is plenty
     const found = await tagEventRegions(api, db, season, events.length);
@@ -54,6 +56,8 @@ if (result.failed > 0.05 * events.length) {
   report(false);
   process.exit(0);
 }
+// Results come first. Team lists for coming events get what is left, up to ten minutes a run.
+if (!result.ranOut) console.log("Team lists:", await syncRosters(api, db, { log: console.log, until: Date.now() + Math.min(10, minutes) * 60_000 }));
 const saved = await exportSite(db, "site");
 console.log(saved ?? "No results yet, so nothing was published.");
 report(Boolean(saved));
