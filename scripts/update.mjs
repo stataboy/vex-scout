@@ -60,10 +60,6 @@ if (result.failed > 0.05 * events.length) {
 // Results come first. Awards and team lists get up to ten minutes each a run.
 if (!result.ranOut) {
   console.log("Awards:", await syncAwards(api, db, { log: console.log, until: Date.now() + Math.min(10, minutes) * 60_000 }));
-  const kinds = (await db.execute(`SELECT leads_to, COUNT(*) n FROM awards GROUP BY 1 ORDER BY 2 DESC LIMIT 12`)).rows;
-  console.log("Awards lead to:", kinds.map((k) => `${k.leads_to} ${k.n}`).join(" | "));
-  const top = (await db.execute(`SELECT title, COUNT(*) n, SUM(leads_to LIKE '%orld%') w FROM awards GROUP BY 1 ORDER BY 2 DESC LIMIT 45`)).rows;
-  console.log("Award names:", top.map((k) => `${k.title} ${k.n}/${k.w}`).join(" | "));
   console.log("Team lists:", await syncRosters(api, db, { log: console.log, until: Date.now() + Math.min(10, minutes) * 60_000 }));
 }
 const saved = await exportSite(db, "site");
