@@ -1,0 +1,60 @@
+name: Download past seasons
+# Finished seasons never change, so each one is downloaded once and saved in site/past.
+# This starts itself again until every season asked for is saved, then stops for good.
+on:
+  workflow_dispatch:
+    inputs:
+      seasons:
+        description: How many past seasons to have
+        default: "3"
+      round:
+        description: Leave this alone (counts restarts)
+        default: "1"
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: past
+  cancel-in-progress: false
+
+jobs:
+  past:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - uses: actions/cache/restore@v4
+        with:
+          path: data
+          key: vex-past-${{ github.run_id }}
+          restore-keys: vex-past-
+      - id: past
+        run: node scripts/past.mjs
+        env:
+          VEX_API_KEY: ${{ secrets.VEX_API_KEY }}
+          SEASONS: ${{ inputs.seasons }}
+          TIME_LIMIT_MINUTES: "300"
+      - if: always() && hashFiles('data/*.db') != ''
+        uses: actions/cache/save@v4
+        with:
+          path: data
+          key: vex-past-${{ github.run_id }}-${{ github.run_attempt }}
+      - if: steps.past.outputs.added > 0
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add site/past
+          git commit -m "Add past season results"
+          for i in 1 2 3 4 5; do git pull --rebase && git push && break; sleep 10; done
+          gh workflow run update.yml --ref main
+      # At most 12 rounds, so a season VEX cannot deliver does not keep this going forever.
+      - if: steps.past.outputs.left > 0 && fromJSON(inputs.round) < 12
+        run: gh workflow run past.yml --ref main -f seasons=${{ fromJSON(inputs.seasons) }} -f round=$(( ${{ fromJSON(inputs.round) }} + 1 ))

@@ -52,10 +52,26 @@ async function keepFresh() {
   setTimeout(keepFresh, wait);
 }
 
+// Past seasons are fetched the first time someone opens one, then kept. The two lists can still grow, so those are checked each time.
+const PAST = /^past\/(?:seasons|teams|\d{4}-\d\d\/(?:top|teams|matches|events|awards))\.json$/;
+async function past(name, res) {
+  const file = path.join(HOME, name), have = existsSync(file), done = (code, body) => res.writeHead(code, { "Content-Type": TYPES[".json"], "Cache-Control": "no-cache" }).end(body);
+  if (have && name.split("/").length > 2) return done(200, readFileSync(file));
+  try {
+    const text = await get(name);
+    JSON.parse(text);
+    mkdirSync(path.dirname(file), { recursive: true });
+    writeFileSync(file + ".new", text);
+    renameSync(file + ".new", file);
+    done(200, text);
+  } catch { have ? done(200, readFileSync(file)) : done(404, "[]"); }
+}
+
 const waiting = `<!DOCTYPE html><meta charset="utf-8"><meta http-equiv="refresh" content="3"><title>VEX Scout</title>
 <body style="font:18px system-ui;padding:3rem">Getting the newest results. This page opens by itself in a moment.`;
 const server = http.createServer((req, res) => {
   const name = decodeURIComponent(new URL(req.url, "http://x").pathname).slice(1) || "index.html";
+  if (PAST.test(name)) return past(name, res);
   if (!FILES.includes(name)) return res.writeHead(404).end("Not found");
   const send = (code, body) => res.writeHead(code, { "Content-Type": TYPES[path.extname(name)], "Cache-Control": "no-cache" }).end(body);
   if (!saved()) return name === "index.html" ? send(200, waiting) : send(503, "[]");
