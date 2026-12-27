@@ -1,12 +1,13 @@
 // VEX Scout on your own PC. Shows the same pages as the website and keeps a copy of the newest data,
 // so it still opens without internet. It does not use a VEX key.
 import http from "node:http";
+import { exec } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const SITE = process.env.VEX_SCOUT_SITE || "https://stataboy.github.io/vex-scout/";
-const PORT = Number(process.env.PORT || 3000);
+const PORT = Number(process.env.PORT || 3060); // a fixed address, because favorites and notes belong to it
 const HOME = path.join(path.dirname(fileURLToPath(import.meta.url)), "copy");
 const DATA = ["top.json", "teams.json", "matches.json", "events.json", "awards.json"];
 const FILES = ["index.html", ...DATA];
@@ -60,14 +61,15 @@ const server = http.createServer((req, res) => {
   if (!saved()) return name === "index.html" ? send(200, waiting) : send(503, "[]");
   send(200, readFileSync(path.join(HOME, name)));
 });
+const openPage = () => process.platform === "win32" && exec(`start "" http://localhost:${PORT}`);
 server.on("error", (e) => {
-  console.log(e.code === "EADDRINUSE"
-    ? "\nVEX Scout is already open, or the old version is. Close every other VEX Scout window, then start it again."
-    : `\nVEX Scout could not start: ${e.message}`);
-  process.exit(1);
+  if (e.code === "EADDRINUSE") { console.log("\nVEX Scout is already open in another window."); openPage(); }
+  else console.log(`\nVEX Scout could not start: ${e.message}`);
+  process.exitCode = 1;
 });
 // Only this computer can open it.
 server.listen(PORT, "127.0.0.1", () => {
   console.log(`\nVEX Scout is open at http://localhost:${PORT}\nKeep this window open while you use it. Close it to stop.\n`);
+  openPage();
   keepFresh();
 });
