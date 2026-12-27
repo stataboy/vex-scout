@@ -13,13 +13,14 @@ permissions:
   pages: write
   id-token: write
 
-concurrency:
-  group: site
-  cancel-in-progress: false
-
 jobs:
   site:
     runs-on: ubuntu-latest
+    concurrency:
+      group: site
+      cancel-in-progress: false
+    outputs:
+      live: ${{ steps.update.outputs.live }}
     timeout-minutes: 350
     environment:
       name: github-pages
@@ -55,3 +56,20 @@ jobs:
       - if: ${{ !cancelled() && (steps.update.outputs.fresh == 'true' || github.event_name == 'push') }}
         id: deploy
         uses: actions/deploy-pages@v4
+
+  # On event days, start the next update six minutes after this one. Only the newest wait counts,
+  # so there is never more than one chain. The schedule above starts the first one of the day.
+  again:
+    needs: site
+    if: needs.site.outputs.live == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      actions: write
+    concurrency:
+      group: again
+      cancel-in-progress: true
+    steps:
+      - run: sleep 360 && gh workflow run update.yml --ref main -R "$GITHUB_REPOSITORY"
+        env:
+          GH_TOKEN: ${{ github.token }}

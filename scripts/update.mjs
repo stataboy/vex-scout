@@ -5,7 +5,7 @@ import { vexClient } from "../lib/vex.js";
 import { createTables, tagEventRegions } from "../lib/store.js";
 import { fetchEvents, syncAll } from "../lib/sync.js";
 import { syncAwards } from "../lib/awards.js";
-import { saveCalendar, syncRosters } from "../lib/calendar.js";
+import { eventDay, saveCalendar, syncRosters } from "../lib/calendar.js";
 import { exportSite } from "../lib/export.js";
 
 const season = process.env.VEX_SEASON_ID || "204"; // V5RC Override 2026-27
@@ -65,3 +65,6 @@ if (!result.ranOut) {
 const saved = await exportSite(db, "site");
 console.log(saved ?? "No results yet, so nothing was published.");
 report(Boolean(saved));
+// On event days the workflow starts itself again, because GitHub's own schedule is often late.
+if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, `live=${eventDay(events)}\n`);
+console.log("Tournament today:", eventDay(events));
