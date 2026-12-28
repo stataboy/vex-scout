@@ -10,13 +10,14 @@ import { syncAwards } from "../lib/awards.js";
 import { saveCalendar } from "../lib/calendar.js";
 import { exportSite } from "../lib/export.js";
 import { applyPastFixes } from "../lib/past-fixes.js";
+import { addDifficulty } from "../lib/difficulty.js";
 import { addWorlds, isRanked, scoreRow } from "../lib/worlds.js";
 
 const OUT = "site/past", V5RC = 1, DAY = 864e5;
 const want = Number(process.env.SEASONS || 3), until = Date.now() + Number(process.env.TIME_LIMIT_MINUTES || 300) * 60_000;
 const read = (f) => JSON.parse(readFileSync(f, "utf8"));
 if (process.argv.includes("--recount")) { // after a change to the formula: work the saved seasons out again, without VEX
-  for (const d of readdirSync(OUT)) if (existsSync(path.join(OUT, d, "season.json"))) console.log(d, "teams with Worlds wins:", addWorlds(path.join(OUT, d)), "region fixes:", applyPastFixes(path.join(OUT, d), d));
+  for (const d of readdirSync(OUT)) if (existsSync(path.join(OUT, d, "season.json"))) console.log(d, "teams with Worlds wins:", addWorlds(path.join(OUT, d)), "region fixes:", applyPastFixes(path.join(OUT, d), d), "regions rated:", addDifficulty(path.join(OUT, d)));
   summarize();
   process.exit();
 }
@@ -68,6 +69,7 @@ async function download(s) {
   const n = await exportSite(db, dir, new Date(Date.parse(last) + DAY).toISOString());
   if (!n) throw new Error(`Nothing to save for ${s.years}.`);
   applyPastFixes(dir, s.years);
+  addDifficulty(dir); // again, now that every team is in its place
   writeFileSync(path.join(dir, "season.json"), JSON.stringify({ years: s.years, game: s.game, teams: n.teams, events: n.events, matches: n.matches }) + "\n");
   console.log(`Saved ${s.years}:`, n);
   return true;
