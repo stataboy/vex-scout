@@ -9,6 +9,7 @@ import { fetchEvents, syncAll } from "../lib/sync.js";
 import { syncAwards } from "../lib/awards.js";
 import { saveCalendar } from "../lib/calendar.js";
 import { exportSite } from "../lib/export.js";
+import { applyPastFixes } from "../lib/past-fixes.js";
 import { MIN_MATCHES, VARIABLES } from "../lib/formula.js";
 
 const OUT = "site/past", V5RC = 1, DAY = 864e5;
@@ -61,6 +62,7 @@ async function download(s) {
   mkdirSync(dir, { recursive: true });
   const n = await exportSite(db, dir, new Date(Date.parse(last) + DAY).toISOString());
   if (!n) throw new Error(`Nothing to save for ${s.years}.`);
+  applyPastFixes(dir, s.years);
   writeFileSync(path.join(dir, "season.json"), JSON.stringify({ years: s.years, game: s.game, teams: n.teams, events: n.events, matches: n.matches }) + "\n");
   console.log(`Saved ${s.years}:`, n);
   return true;
