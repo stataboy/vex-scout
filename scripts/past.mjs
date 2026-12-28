@@ -23,18 +23,29 @@ if (process.argv.includes("--recount")) { // after a change to the formula: work
 }
 const key = process.env.VEX_API_KEY?.trim();
 if (!key) throw new Error("There is no VEX_API_KEY secret.");
-// Slower than the live update, which shares the key and should not have to wait. While matches are being played it slows down further.
-const GAP = Number(process.env.GAP || 1300);
-let gapNow = GAP, looked = process.env.GAP ? Infinity : 0;
+// The live update shares the key and comes first, so this looks at the site once a minute and
+// waits while new scores are coming in, goes gently while an event is on but quiet, and goes fast when nothing is being played.
+const FAST = Number(process.env.GAP || 750), GENTLE = 1300, QUIET = 10 * 60_000;
+let gapNow = FAST, looked = 0, scores = "", changed = 0;
+async function look() {
+  looked = Date.now();
+  try {
+    const x = await (await fetch(`https://stataboy.github.io/vex-scout/live/index.json?t=${looked}`, { signal: AbortSignal.timeout(8000) })).json();
+    const on = Object.keys(x.events).length && looked - Date.parse(x.updated) < 20 * 60_000, now = JSON.stringify(x.events);
+    if (on && now !== scores) changed = looked;
+    scores = now;
+    gapNow = !on ? FAST : looked - changed < QUIET ? 0 : GENTLE; // 0 means wait
+  } catch { gapNow = GENTLE; }
+}
 const gap = async () => {
-  if (Date.now() - looked > 60_000) {
-    looked = Date.now();
-    try {
-      const x = await (await fetch(`https://stataboy.github.io/vex-scout/live/index.json?t=${looked}`, { signal: AbortSignal.timeout(8000) })).json();
-      gapNow = Object.keys(x.events).length && looked - Date.parse(x.updated) < 15 * 60_000 ? 2 * GAP : GAP;
-    } catch { gapNow = GAP; }
+  if (process.env.GAP) return FAST;
+  if (Date.now() - looked > 60_000) await look();
+  for (let told = false; !gapNow && Date.now() < until; told = true) {
+    if (!told) console.log(new Date().toISOString(), "New scores are coming in, so this waits.");
+    await new Promise((r) => setTimeout(r, 60_000));
+    await look();
   }
-  return gapNow;
+  return gapNow || GENTLE;
 };
 const api = vexClient({ key, gap });
 mkdirSync("data", { recursive: true });
