@@ -88,7 +88,8 @@ let added = 0;
 for (const s of seasons) {
   if (saved(s)) { console.log(`${s.years} is already saved.`); continue; }
   if (Date.now() > until) break;
-  try { if (!await download(s)) break; added++; } catch (e) {
+  // One season per run, so it goes on the site right away. The next run takes the next season.
+  try { if (await download(s)) added++; break; } catch (e) {
     if (!e.limited) throw e;
     console.log("VEX asked us to slow down. The next run carries on.");
     break;
