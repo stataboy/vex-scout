@@ -9,7 +9,7 @@ import { syncAwards } from "../lib/awards.js";
 import { eventDay, saveCalendar, syncRosters } from "../lib/calendar.js";
 import { exportSite } from "../lib/export.js";
 import { readStreams, streamStarts } from "../lib/videos.js";
-import { updateWebcasts } from "../lib/webcasts.js";
+import { checkWebcasts } from "../lib/webcasts.js";
 
 const season = process.env.VEX_SEASON_ID || "204"; // V5RC Override 2026-27
 const minutes = Number(process.env.TIME_LIMIT_MINUTES || 300);
@@ -68,8 +68,9 @@ if (!result.ranOut) {
 }
 const starts = await streamStarts(Object.values(readStreams()).flat().map((s) => s.id), JSON.parse((await meta("streams")) ?? "{}"));
 await setMeta("streams", JSON.stringify(starts));
-const casts = await updateWebcasts(meta, setMeta, { log: console.log });
-console.log("Events with a stream or video link:", Object.keys(casts.links).length, "videos checked:", Object.keys(casts.facts).length);
+const casts = await checkWebcasts(meta, setMeta, { log: console.log });
+{ const f = Object.values(casts.facts), n = (k) => f.filter((x) => (x ? x[0] : 0) === k).length;
+  console.log(`Events with a watch link: ${Object.keys(casts.links).length}. Videos live now: ${n(1)}, recorded: ${n(2)}, still to come: ${n(3)}, gone: ${n(0)}.`); }
 const saved = await exportSite(db, "site", undefined, starts, casts);
 console.log(saved ?? "No results yet, so nothing was published.");
 // VEX U comes last and by itself, so trouble there never holds up the main results.
