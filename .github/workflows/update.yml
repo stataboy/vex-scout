@@ -55,6 +55,12 @@ jobs:
           path: site
       - if: ${{ !cancelled() && (steps.update.outputs.fresh == 'true' || github.event_name == 'push') }}
         id: deploy
+        continue-on-error: true
+        uses: actions/deploy-pages@v4
+      # GitHub sometimes says "try again later", so wait a little and do that once.
+      - if: ${{ !cancelled() && steps.deploy.outcome == 'failure' }}
+        run: sleep 45
+      - if: ${{ !cancelled() && steps.deploy.outcome == 'failure' }}
         uses: actions/deploy-pages@v4
 
   # On event days, start the next update six minutes after this one. Only the newest wait counts,
