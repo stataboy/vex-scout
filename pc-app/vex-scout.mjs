@@ -53,7 +53,7 @@ async function keepFresh() {
 }
 
 // Past seasons are fetched the first time someone opens one, then kept. The two lists can still grow, so those are checked each time. VEX U is too.
-const PAST = /^(?:past\/(?:seasons|teams|\d{4}-\d\d\/(?:top|teams|matches|events|awards))|vexu\/(?:top|teams|matches|events|awards))\.json$/;
+const PAST = /^(?:past\/(?:seasons|teams|videos|\d{4}-\d\d\/(?:top|teams|matches|events|awards))|vexu\/(?:top|teams|matches|events|awards))\.json$/;
 async function past(name, res) {
   const file = path.join(HOME, name), have = existsSync(file), done = (code, body) => res.writeHead(code, { "Content-Type": TYPES[".json"], "Cache-Control": "no-cache" }).end(body);
   if (have && name.split("/").length > 2) return done(200, readFileSync(file));
