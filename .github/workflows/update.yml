@@ -16,6 +16,11 @@ permissions:
 jobs:
   site:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+      actions: write
     concurrency:
       group: site
       cancel-in-progress: false
@@ -63,12 +68,17 @@ jobs:
         run: sleep 45
       - if: ${{ !cancelled() && steps.deploy.outcome == 'failure' }}
         uses: actions/deploy-pages@v4
+      # While matches are being played, line up the next update now. It starts as soon as this one ends.
+      - if: ${{ !cancelled() && steps.update.outputs.live == 'now' }}
+        run: gh workflow run update.yml --ref main -R "$GITHUB_REPOSITORY"
+        env:
+          GH_TOKEN: ${{ github.token }}
 
-  # On event days, start the next update six minutes after this one. Only the newest wait counts,
+  # On an event day with nothing being played right now, start the next update six minutes after this one. Only the newest wait counts,
   # so there is never more than one chain. The schedule above starts the first one of the day.
   again:
     needs: site
-    if: needs.site.outputs.live == 'true'
+    if: needs.site.outputs.live == 'today'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
