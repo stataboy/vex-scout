@@ -1,0 +1,13 @@
+{
+  "RE-V5RC-26-4359": [{ "day": 1, "id": "zhGs-5gah_Y" }],
+  "RE-V5RC-26-4846": [{ "day": 2, "id": "_sHJnULsWzM" }],
+  "RE-V5RC-26-4926": [{ "day": 1, "id": "swvgMjSPZUI" }, { "day": 2, "id": "5ze98TtLdHI" }],
+  "RE-V5RC-26-4557": [{ "day": 1, "id": "6vnt5INpgP8" }, { "day": 2, "id": "HqRgRiswI_o" }],
+  "RE-V5RC-26-4727": [
+    { "day": 1, "division": "UofL Speed", "id": "imAfIM4cHMM" },
+    { "day": 1, "division": "Tech Bridge", "id": "JXlVUI5TcXU" },
+    { "day": 2, "division": "UofL Speed", "id": "k6u77amY3Ag" },
+    { "day": 2, "division": "Tech Bridge", "id": "CyXZX-v3_kM" }
+  ],
+  "VE-V5-26-65538": [{ "day": 1, "id": "z9TfPwHwjsI" }, { "day": 2, "id": "fuyF78qDWdY" }]
+}

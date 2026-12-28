@@ -7,6 +7,7 @@ import { fetchEvents, syncAll } from "../lib/sync.js";
 import { syncAwards } from "../lib/awards.js";
 import { eventDay, saveCalendar, syncRosters } from "../lib/calendar.js";
 import { exportSite } from "../lib/export.js";
+import { readStreams, streamStarts } from "../lib/videos.js";
 
 const season = process.env.VEX_SEASON_ID || "204"; // V5RC Override 2026-27
 const minutes = Number(process.env.TIME_LIMIT_MINUTES || 300);
@@ -62,7 +63,9 @@ if (!result.ranOut) {
   console.log("Awards:", await syncAwards(api, db, { log: console.log, until: Date.now() + Math.min(10, minutes) * 60_000 }));
   console.log("Team lists:", await syncRosters(api, db, { log: console.log, until: Date.now() + Math.min(10, minutes) * 60_000 }));
 }
-const saved = await exportSite(db, "site");
+const starts = await streamStarts(Object.values(readStreams()).flat().map((s) => s.id), JSON.parse((await meta("streams")) ?? "{}"));
+await setMeta("streams", JSON.stringify(starts));
+const saved = await exportSite(db, "site", undefined, starts);
 console.log(saved ?? "No results yet, so nothing was published.");
 report(Boolean(saved));
 // On event days the workflow starts itself again, because GitHub's own schedule is often late.

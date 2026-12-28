@@ -42,6 +42,7 @@ jobs:
         run: npm run update
         env:
           VEX_API_KEY: ${{ secrets.VEX_API_KEY }}
+          YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }} # optional: finds when each livestream began
           TIME_LIMIT_MINUTES: ${{ github.event_name == 'push' && '1' || '300' }}
       - if: always() && hashFiles('data/vex.db') != ''
         uses: actions/cache/save@v4

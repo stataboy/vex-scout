@@ -17,3 +17,9 @@ works out the rankings and publishes the `site` folder with GitHub Pages.
 
 The ranking formula is in `lib/formula.js`. The page keeps its own copy of the weights near the top of the script in `site/index.html`.
 GitHub pauses scheduled runs after 60 days without a change to the repository. Turn it back on from the Actions tab.
+
+## Match videos
+
+VEX's results have no videos. Events often put a YouTube livestream on their VEX Events page (the Webcast tab), and one livestream covers every match of its day and division. Add those links to `lib/streams.json`; `lib/videos.js` explains the format.
+
+Optional: a repository secret named `YOUTUBE_API_KEY` (a free YouTube Data API key) lets the site look up when each livestream began, so matches start at the right moment. Without it, visitors can line a stream up by hand.
