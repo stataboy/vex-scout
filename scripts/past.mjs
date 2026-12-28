@@ -10,15 +10,20 @@ import { syncAwards } from "../lib/awards.js";
 import { saveCalendar } from "../lib/calendar.js";
 import { exportSite } from "../lib/export.js";
 import { applyPastFixes } from "../lib/past-fixes.js";
-import { MIN_MATCHES, VARIABLES } from "../lib/formula.js";
+import { addWorlds, isRanked, scoreRow } from "../lib/worlds.js";
 
 const OUT = "site/past", V5RC = 1, DAY = 864e5;
 const want = Number(process.env.SEASONS || 3), until = Date.now() + Number(process.env.TIME_LIMIT_MINUTES || 300) * 60_000;
+const read = (f) => JSON.parse(readFileSync(f, "utf8"));
+if (process.argv.includes("--recount")) { // after a change to the formula: work the saved seasons out again, without VEX
+  for (const d of readdirSync(OUT)) if (existsSync(path.join(OUT, d, "season.json"))) console.log(d, "teams with Worlds wins:", addWorlds(path.join(OUT, d)), "region fixes:", applyPastFixes(path.join(OUT, d), d));
+  summarize();
+  process.exit();
+}
 const key = process.env.VEX_API_KEY?.trim();
 if (!key) throw new Error("There is no VEX_API_KEY secret.");
 // Slower than the live update, which shares the key and should not have to wait.
 const api = vexClient({ key, gap: Number(process.env.GAP || 1300) });
-const read = (f) => JSON.parse(readFileSync(f, "utf8"));
 mkdirSync("data", { recursive: true });
 mkdirSync(OUT, { recursive: true });
 
@@ -71,13 +76,11 @@ async function download(s) {
 // seasons.json lists what is here. teams.json holds one line per team and season, for the profiles.
 export function summarize(out = OUT) {
   const list = readdirSync(out).filter((d) => existsSync(path.join(out, d, "season.json"))).sort().reverse().map((d) => read(path.join(out, d, "season.json")));
-  const all = {}, WEIGHT = Object.fromEntries(VARIABLES.map((v) => [v.key, v.weight]));
-  const COL = { E: 13, N: 14, A: 15, S: 16, QW: 17, SQW: 18, EW: 19, SEW: 20, FW: 21, SFW: 22 };
+  const all = {};
   list.forEach(({ years }, at) => {
     const teams = read(path.join(out, years, "teams.json")).slice(1), won = new Map();
     for (const [, l] of read(path.join(out, years, "awards.json")).slice(1)) for (const [, , winners] of l) for (const k of winners) if (typeof k === "number") won.set(k, (won.get(k) ?? 0) + 1);
-    const score = (t) => { const n = t[6] + t[7] + t[8]; return Object.entries(COL).reduce((s, [k, c]) => s + (t[c] || 0) * WEIGHT[k], (t[6] / n) * WEIGHT.W + (n / (n + 2)) * WEIGHT.M); };
-    const rank = new Map(teams.filter((t) => !t[5] && t[6] + t[7] + t[8] >= MIN_MATCHES).map((t) => [t[0], score(t)]).sort((a, b) => b[1] - a[1]).map(([n], i) => [n, i + 1]));
+    const rank = new Map(teams.filter(isRanked).map((t) => [t[0], scoreRow(t)]).sort((a, b) => b[1] - a[1]).map(([n], i) => [n, i + 1]));
     teams.forEach((t, i) => { if (t[6] + t[7] + t[8] || t[11] || won.get(i)) (all[t[0].toUpperCase()] ??= []).push([at, t[6], t[7], t[8], rank.get(t[0]) ?? 0, t[11], won.get(i) ?? 0]); });
   });
   writeFileSync(path.join(out, "seasons.json"), JSON.stringify(list) + "\n");

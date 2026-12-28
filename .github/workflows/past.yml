@@ -51,9 +51,18 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add site/past
-          git commit -m "Add past season results"
-          for i in 1 2 3 4 5; do git pull --rebase && git push && break; sleep 10; done
+          # The site may have changed during the hours this took: add only the new season to the newest version,
+          # then work out the rankings and lists again.
+          cp -r site/past /tmp/past
+          for i in 1 2 3 4 5; do
+            git fetch origin main && git reset --hard origin/main
+            for d in /tmp/past/*/; do [ -d "site/past/$(basename "$d")" ] || cp -r "$d" site/past/; done
+            node scripts/past.mjs --recount
+            git add site/past
+            git commit -m "Add past season results"
+            git push origin HEAD:main && break
+            sleep 10
+          done
           gh workflow run update.yml --ref main
       # At most 12 rounds, so a season VEX cannot deliver does not keep this going forever.
       - if: steps.past.outputs.left > 0 && fromJSON(inputs.round) < 12
