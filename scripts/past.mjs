@@ -26,15 +26,15 @@ if (!key) throw new Error("There is no VEX_API_KEY secret.");
 // The live update shares the key and comes first, so this looks at the site once a minute and
 // waits while new scores are coming in, goes gently while an event is on but quiet, and goes fast when nothing is being played.
 const FAST = Number(process.env.GAP || 750), GENTLE = 1300, QUIET = 10 * 60_000;
-let gapNow = FAST, looked = 0, scores = "", changed = 0;
+let gapNow = FAST, looked = 0, scores = "", newAt = 0;
 async function look() {
   looked = Date.now();
   try {
     const x = await (await fetch(`https://stataboy.github.io/vex-scout/live/index.json?t=${looked}`, { signal: AbortSignal.timeout(8000) })).json();
     const on = Object.keys(x.events).length && looked - Date.parse(x.updated) < 20 * 60_000, now = JSON.stringify(x.events);
-    if (on && now !== scores) changed = looked;
+    if (on && now !== scores) newAt = looked;
     scores = now;
-    gapNow = !on ? FAST : looked - changed < QUIET ? 0 : GENTLE; // 0 means wait
+    gapNow = !on ? FAST : looked - newAt < QUIET ? 0 : GENTLE; // 0 means wait
   } catch { gapNow = GENTLE; }
 }
 const gap = async () => {
