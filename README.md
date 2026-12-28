@@ -22,4 +22,4 @@ GitHub pauses scheduled runs after 60 days without a change to the repository. T
 
 VEX's results have no videos. Events often put a YouTube livestream on their VEX Events page (the Webcast tab), and one livestream covers every match of its day and division. Add those links to `lib/streams.json`; `lib/videos.js` explains the format.
 
-Optional: a repository secret named `YOUTUBE_API_KEY` (a free YouTube Data API key) lets the site look up when each livestream began, so matches start at the right moment. Without it, visitors can line a stream up by hand.
+Optional: a repository secret named `YOUTUBE_API_KEY` (a free YouTube Data API key) lets the site look up when each livestream began, so matches start at the right moment. Without it, visitors can line a stream up by hand. Matches without a known video show no video button at all.
