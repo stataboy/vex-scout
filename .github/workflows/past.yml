@@ -47,7 +47,7 @@ jobs:
         with:
           path: data
           key: vex-past-${{ github.run_id }}-${{ github.run_attempt }}
-      - if: steps.past.outputs.added > 0
+      - if: steps.past.outputs.changed != ''
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -56,7 +56,7 @@ jobs:
           cp -r site/past /tmp/past
           for i in 1 2 3 4 5; do
             git fetch origin main && git reset --hard origin/main
-            for d in /tmp/past/*/; do [ -d "site/past/$(basename "$d")" ] || cp -r "$d" site/past/; done
+            for y in ${{ steps.past.outputs.changed }}; do rm -rf "site/past/$y"; cp -r "/tmp/past/$y" site/past/; done
             node scripts/past.mjs --recount
             git add site/past
             git commit -m "Add past season results"
@@ -64,6 +64,6 @@ jobs:
             sleep 10
           done
           gh workflow run update.yml --ref main
-      # At most 12 rounds, so a season VEX cannot deliver does not keep this going forever.
-      - if: steps.past.outputs.left > 0 && fromJSON(inputs.round) < 12
+      # At most 90 rounds, so a season VEX cannot deliver does not keep this going forever.
+      - if: steps.past.outputs.left > 0 && fromJSON(inputs.round) < 90
         run: gh workflow run past.yml --ref main -f seasons=${{ fromJSON(inputs.seasons) }} -f round=$(( ${{ fromJSON(inputs.round) }} + 1 ))
