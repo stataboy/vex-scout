@@ -9,6 +9,7 @@ import { syncAwards } from "../lib/awards.js";
 import { eventDay, saveCalendar, syncRosters } from "../lib/calendar.js";
 import { exportSite } from "../lib/export.js";
 import { readStreams, streamStarts } from "../lib/videos.js";
+import { updateWebcasts } from "../lib/webcasts.js";
 
 const season = process.env.VEX_SEASON_ID || "204"; // V5RC Override 2026-27
 const minutes = Number(process.env.TIME_LIMIT_MINUTES || 300);
@@ -67,10 +68,12 @@ if (!result.ranOut) {
 }
 const starts = await streamStarts(Object.values(readStreams()).flat().map((s) => s.id), JSON.parse((await meta("streams")) ?? "{}"));
 await setMeta("streams", JSON.stringify(starts));
-const saved = await exportSite(db, "site", undefined, starts);
+const casts = await updateWebcasts(meta, setMeta, { log: console.log });
+console.log("Events with a stream or video link:", Object.keys(casts.links).length, "videos checked:", Object.keys(casts.facts).length);
+const saved = await exportSite(db, "site", undefined, starts, casts);
 console.log(saved ?? "No results yet, so nothing was published.");
 // VEX U comes last and by itself, so trouble there never holds up the main results.
-if (saved) try { console.log("VEX U:", await updateVexU(api, db, { until: Date.now() + Math.min(15, minutes) * 60_000, log: console.log })); }
+if (saved) try { console.log("VEX U:", await updateVexU(api, db, { until: Date.now() + Math.min(15, minutes) * 60_000, log: console.log, casts })); }
 catch (e) { console.log("VEX U was skipped this time:", e.message); }
 report(Boolean(saved));
 // On event days the workflow starts itself again, because GitHub's own schedule is often late.
