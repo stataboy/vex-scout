@@ -29,7 +29,7 @@ await createTables(db);
 const meta = async (k) => (await db.execute({ sql: `SELECT value FROM meta WHERE key=?`, args: [k] })).rows[0]?.value;
 const setMeta = (k, v) => db.execute({ sql: `INSERT OR REPLACE INTO meta VALUES (?,?)`, args: [k, v] });
 const complete = await meta("complete"); // set once a whole season has been downloaded
-const api = vexClient({ key });
+const api = vexClient({ key, patience: 5000 });
 let events = [], result, live = new Set(), quick = false; // quick: matches are being played, so those come first and everything else is kept short
 try {
   events = await fetchEvents(api, season);

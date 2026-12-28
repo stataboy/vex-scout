@@ -23,8 +23,20 @@ if (process.argv.includes("--recount")) { // after a change to the formula: work
 }
 const key = process.env.VEX_API_KEY?.trim();
 if (!key) throw new Error("There is no VEX_API_KEY secret.");
-// Slower than the live update, which shares the key and should not have to wait.
-const api = vexClient({ key, gap: Number(process.env.GAP || 1300) });
+// Slower than the live update, which shares the key and should not have to wait. While matches are being played it slows down further.
+const GAP = Number(process.env.GAP || 1300);
+let gapNow = GAP, looked = process.env.GAP ? Infinity : 0;
+const gap = async () => {
+  if (Date.now() - looked > 60_000) {
+    looked = Date.now();
+    try {
+      const x = await (await fetch(`https://stataboy.github.io/vex-scout/live/index.json?t=${looked}`, { signal: AbortSignal.timeout(8000) })).json();
+      gapNow = Object.keys(x.events).length && looked - Date.parse(x.updated) < 15 * 60_000 ? 2 * GAP : GAP;
+    } catch { gapNow = GAP; }
+  }
+  return gapNow;
+};
+const api = vexClient({ key, gap });
 mkdirSync("data", { recursive: true });
 mkdirSync(OUT, { recursive: true });
 
