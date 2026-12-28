@@ -2,7 +2,8 @@
 import { createClient } from "@libsql/client";
 import { appendFileSync, mkdirSync } from "node:fs";
 import { vexClient } from "../lib/vex.js";
-import { createTables, tagEventRegions } from "../lib/store.js";
+import { createTables, setup, tagEventRegions } from "../lib/store.js";
+import { updateVexU } from "../lib/vexu.js";
 import { fetchEvents, syncAll } from "../lib/sync.js";
 import { syncAwards } from "../lib/awards.js";
 import { eventDay, saveCalendar, syncRosters } from "../lib/calendar.js";
@@ -22,6 +23,7 @@ if (!key) {
 }
 mkdirSync("data", { recursive: true });
 const db = createClient({ url: "file:data/vex.db", timeout: 15000 });
+await setup(db, { levels: true }); // from Override on, middle school teams are ranked and keep skills scores
 await createTables(db);
 const meta = async (k) => (await db.execute({ sql: `SELECT value FROM meta WHERE key=?`, args: [k] })).rows[0]?.value;
 const setMeta = (k, v) => db.execute({ sql: `INSERT OR REPLACE INTO meta VALUES (?,?)`, args: [k, v] });
@@ -67,6 +69,9 @@ const starts = await streamStarts(Object.values(readStreams()).flat().map((s) =>
 await setMeta("streams", JSON.stringify(starts));
 const saved = await exportSite(db, "site", undefined, starts);
 console.log(saved ?? "No results yet, so nothing was published.");
+// VEX U comes last and by itself, so trouble there never holds up the main results.
+if (saved) try { console.log("VEX U:", await updateVexU(api, db, { until: Date.now() + Math.min(15, minutes) * 60_000, log: console.log })); }
+catch (e) { console.log("VEX U was skipped this time:", e.message); }
 report(Boolean(saved));
 // On event days the workflow starts itself again, because GitHub's own schedule is often late.
 if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, `live=${eventDay(events)}\n`);
