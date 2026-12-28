@@ -82,7 +82,7 @@ export function summarize(out = OUT) {
   list.forEach(({ years }, at) => {
     const teams = read(path.join(out, years, "teams.json")).slice(1), won = new Map();
     for (const [, l] of read(path.join(out, years, "awards.json")).slice(1)) for (const [, , winners] of l) for (const k of winners) if (typeof k === "number") won.set(k, (won.get(k) ?? 0) + 1);
-    const rank = new Map(teams.filter(isRanked).map((t) => [t[0], scoreRow(t)]).sort((a, b) => b[1] - a[1]).map(([n], i) => [n, i + 1]));
+    const rank = new Map(teams.filter((t) => isRanked(t)).map((t) => [t[0], scoreRow(t)]).sort((a, b) => b[1] - a[1]).map(([n], i) => [n, i + 1]));
     teams.forEach((t, i) => { if (t[6] + t[7] + t[8] || t[11] || won.get(i)) (all[t[0].toUpperCase()] ??= []).push([at, t[6], t[7], t[8], rank.get(t[0]) ?? 0, t[11], won.get(i) ?? 0]); });
   });
   writeFileSync(path.join(out, "seasons.json"), JSON.stringify(list) + "\n");
