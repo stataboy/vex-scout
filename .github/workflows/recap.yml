@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       event:
-        description: Event code, such as RE-V5RC-26-4952
+        description: Event codes with spaces between, such as RE-V5RC-26-4952. The last one is shown first.
         required: true
 permissions:
   contents: write
@@ -22,9 +22,9 @@ jobs:
           node-version: 22
       - run: npm ci
       - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg fonts-noto-cjk fonts-noto-color-emoji
-      - run: node scripts/recap.mjs
+      - run: for e in $EVENTS; do EVENT=$e node scripts/recap.mjs || exit 1; done
         env:
-          EVENT: ${{ inputs.event }}
+          EVENTS: ${{ inputs.event }}
       - run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"

@@ -86,7 +86,7 @@ async function film(tall) {
   for (let i = 0; i < total * 30; i++) if (!ff.stdin.write(await shot(i / 30))) await new Promise((r) => ff.stdin.once("drain", r));
   ff.stdin.end();
   await done;
-  if (!tall) writeFileSync(`${OUT}/${sku}.jpg`, await shot(starts.at(-2) + 3));
+  if (!tall) writeFileSync(`${OUT}/${sku}.jpg`, await shot(starts.at(data.awards.length ? -3 : -2) + 3));
   await page.close();
   copyFileSync(tmp, `${OUT}/${name}`);
   return name;
