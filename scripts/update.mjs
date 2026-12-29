@@ -1,12 +1,13 @@
 // Downloads new VEX results and rewrites the site's data files. GitHub runs this on a schedule.
 import { createClient } from "@libsql/client";
-import { appendFileSync, mkdirSync } from "node:fs";
+import { appendFileSync, mkdirSync, writeFileSync } from "node:fs";
 import { vexClient } from "../lib/vex.js";
 import { createTables, setup, tagEventRegions } from "../lib/store.js";
 import { updateVexU } from "../lib/vexu.js";
-import { fetchEvents, syncAll } from "../lib/sync.js";
+import { fetchEvents, fillRanks, syncAll } from "../lib/sync.js";
 import { syncAwards } from "../lib/awards.js";
 import { eventDay, playingNow, saveCalendar, syncRosters } from "../lib/calendar.js";
+import { seasonRecords } from "../lib/records.js";
 import { exportSite } from "../lib/export.js";
 import { readStreams, streamStarts } from "../lib/videos.js";
 import { checkWebcasts, pastWebcasts } from "../lib/webcasts.js";
@@ -68,6 +69,7 @@ if (result.failed > 0.05 * events.length) {
 if (!result.ranOut) {
   const share = quick ? 12_000 : Math.min(10, minutes) * 60_000;
   console.log("Awards:", await syncAwards(api, db, { log: console.log, until: Date.now() + share }));
+  if (!quick) console.log("Places in the tables:", await fillRanks(api, db, events, Date.now() + Math.min(8, minutes) * 60_000));
   console.log("Team lists:", await syncRosters(api, db, { log: console.log, until: Date.now() + share }));
 }
 const starts = await streamStarts(Object.values(readStreams()).flat().map((s) => s.id), JSON.parse((await meta("streams")) ?? "{}"));
@@ -78,6 +80,7 @@ const casts = await checkWebcasts(meta, setMeta, { log: console.log });
 console.log("Past events with a watch link:", Object.keys(pastWebcasts(casts)).length);
 const saved = await exportSite(db, "site", undefined, starts, casts, live);
 console.log(saved ?? "No results yet, so nothing was published.");
+if (saved) try { writeFileSync("site/records.json", JSON.stringify(seasonRecords("site")) + "\n"); } catch (e) { console.log("Records were skipped this time:", e.message); }
 // VEX U comes last and by itself, so trouble there never holds up the main results.
 if (saved) try {
   const u = await updateVexU(api, db, { until: Date.now() + Math.min(15, minutes) * 60_000, log: console.log, casts, quick });

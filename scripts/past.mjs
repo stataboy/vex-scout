@@ -11,6 +11,7 @@ import { saveCalendar } from "../lib/calendar.js";
 import { exportSite } from "../lib/export.js";
 import { applyPastFixes } from "../lib/past-fixes.js";
 import { addDifficulty } from "../lib/difficulty.js";
+import { hasFiles, seasonRecords } from "../lib/records.js";
 import { addWorlds, isRanked, scoreRow } from "../lib/worlds.js";
 
 const OUT = "site/past", V5RC = 1, VURC = 4, DAY = 864e5;
@@ -130,6 +131,7 @@ export function summarize(out = OUT) {
     for (const ms of info.levels ? [0, 1] : [0]) teams.filter((t) => t[5] === ms && isRanked(t.with(5, 0), info.min)).map((t) => [t[0], scoreRow(t)]).sort((a, b) => b[1] - a[1]).forEach(([n], i) => rank.set(n, i + 1));
     teams.forEach((t, i) => { if (t[6] + t[7] + t[8] || t[11] || won.get(i)) (all[t[0].toUpperCase()] ??= []).push([at, t[6], t[7], t[8], rank.get(t[0]) ?? 0, t[11], won.get(i) ?? 0]); });
   });
+  writeFileSync(path.join(out, "records.json"), `[\n${list.filter((s) => hasFiles(path.join(out, s.years))).map((s) => JSON.stringify({ years: s.years, game: s.game, ...seasonRecords(path.join(out, s.years)) })).join(",\n")}\n]\n`);
   writeFileSync(path.join(out, "seasons.json"), JSON.stringify(list) + "\n");
   writeFileSync(path.join(out, "teams.json"), `{\n${Object.entries(all).map(([n, l]) => `${JSON.stringify(n)}:${JSON.stringify(l)}`).join(",\n")}\n}\n`);
   return list;
