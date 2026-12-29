@@ -9,5 +9,6 @@
     { "day": 2, "division": "UofL Speed", "id": "k6u77amY3Ag" },
     { "day": 2, "division": "Tech Bridge", "id": "CyXZX-v3_kM" }
   ],
-  "VE-V5-26-65538": [{ "day": 1, "id": "z9TfPwHwjsI" }, { "day": 2, "id": "fuyF78qDWdY" }]
+  "VE-V5-26-65538": [{ "day": 1, "id": "z9TfPwHwjsI" }, { "day": 2, "id": "fuyF78qDWdY" }],
+  "RE-V5RC-26-4952": [{ "day": 1, "id": "o2bHFNjSfkM" }, { "day": 2, "id": "bXM4CY13qkg" }]
 }
