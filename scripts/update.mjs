@@ -1,6 +1,6 @@
 // Downloads new VEX results and rewrites the site's data files. GitHub runs this on a schedule.
 import { createClient } from "@libsql/client";
-import { appendFileSync, mkdirSync, writeFileSync } from "node:fs";
+import { appendFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { vexClient } from "../lib/vex.js";
 import { createTables, setup, tagEventRegions } from "../lib/store.js";
 import { updateVexU } from "../lib/vexu.js";
@@ -78,7 +78,7 @@ const casts = await checkWebcasts(meta, setMeta, { log: console.log });
 { const f = Object.values(casts.facts), n = (k) => f.filter((x) => (x ? x[0] : 0) === k).length;
   console.log(`Events with a watch link: ${Object.keys(casts.links).length}. Videos live now: ${n(1)}, recorded: ${n(2)}, still to come: ${n(3)}, gone: ${n(0)}.`); }
 console.log("Past events with a watch link:", Object.keys(pastWebcasts(casts)).length);
-const saved = await exportSite(db, "site", undefined, starts, casts, live);
+const saved = await exportSite(db, "site", undefined, starts, casts, live, JSON.parse(readFileSync("lib/last-season.json", "utf8")));
 console.log(saved ?? "No results yet, so nothing was published.");
 if (saved) try { writeFileSync("site/records.json", JSON.stringify(seasonRecords("site")) + "\n"); } catch (e) { console.log("Records were skipped this time:", e.message); }
 // VEX U comes last and by itself, so trouble there never holds up the main results.
