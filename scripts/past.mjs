@@ -57,6 +57,9 @@ const describe = (s) => {
   const y = /(20\d\d)\D+(?:20)?(\d\d)\b/.exec(s.name), from = y?.[1] ?? s.years_start, to = y?.[2] ?? String(s.years_end).slice(2);
   return { id: s.id, years: `${from}-${to}`, game: (/:\s*(.+)$/.exec(s.name)?.[1] ?? "").trim() };
 };
+// VEX lists results for the 2020 World Championship, but it was canceled: they come from a computer simulation, the "Fantasy Robotics Tournament".
+const NOT_PLAYED = new Set(["RE-VRC-19-8378", "RE-VRC-19-8379", "RE-VEXU-19-8380"]);
+const REDO = { "2019-20": 1 }; // saved seasons to work out again after a correction, with a number to raise next time
 const today = new Date().toISOString().slice(0, 10), now = Number(today.slice(0, 4)) - (today.slice(5) < "05-15" ? 1 : 0);
 const college = new Map((await api.list("/seasons", { "program[]": VURC })).map(describe).map((s) => [s.years, s.id]));
 const seasons = (await api.list("/seasons", { "program[]": V5RC })).map(describe)
@@ -70,9 +73,16 @@ async function download(s, vexu = false) {
   await setup(db, vexu ? { program: "vexu" } : { levels: true }); // like the live season: middle school teams are ranked too
   await createTables(db);
   const meta = async (k) => (await db.execute({ sql: `SELECT value FROM meta WHERE key=?`, args: [k] })).rows[0]?.value;
-  const events = await fetchEvents(api, id);
+  const all = await fetchEvents(api, id), events = all.filter((e) => !NOT_PLAYED.has(e.sku));
   if (!events.length) return null;
   await saveCalendar(db, events);
+  for (const e of all.filter((e) => NOT_PLAYED.has(e.sku))) {
+    await db.batch(["DELETE FROM match_teams WHERE match_id IN (SELECT id FROM matches WHERE event_id=?)",
+      ...["matches", "skills", "skills_all", "standings", "standings_done", "region_points", "event_regions"].map((t) => `DELETE FROM ${t} WHERE event_id=?`),
+      "DELETE FROM events WHERE id=?"].map((sql) => ({ sql, args: [e.id] })), "write");
+    for (const t of ["awards", "awards_checked"]) await db.execute({ sql: `DELETE FROM ${t} WHERE event_id=?`, args: [e.id] }).catch(() => {}); // not made yet in a new file
+    console.log(`Left out, because it was never played: ${e.name}`);
+  }
   if (vexu) { // event towns with a known region place teams in split areas such as California
     const points = (await createClient({ url: `file:data/past-${s.id}.db` }).execute(`SELECT * FROM region_points`)).rows;
     if (points.length) await db.batch(points.map((p) => ({ sql: `INSERT OR REPLACE INTO region_points VALUES (?,?,?,?,?)`, args: [p.event_id, p.area, p.region, p.lat, p.lon] })), "write");
@@ -127,20 +137,20 @@ export function summarize(out = OUT) {
 
 // A season is finished when its season.json has "levels" (middle school ranked) and "vexu" (1, or 0 if VEX has no results).
 const NONE = "data/past-none.json", none = existsSync(NONE) ? read(NONE) : [];
-const finished = (s) => none.includes(s.years) || (card(s).levels === 1 && card(s).vexu !== undefined);
+const finished = (s) => none.includes(s.years) || (card(s).levels === 1 && card(s).vexu !== undefined && (card(s).redo ?? 0) >= (REDO[s.years] ?? 0));
 const changed = [];
 for (const s of seasons) {
   if (finished(s)) { console.log(`${s.years} is finished.`); continue; }
   if (Date.now() > until) break;
   try {
-    if (card(s).levels !== 1) {
+    if (card(s).levels !== 1 || (card(s).redo ?? 0) < (REDO[s.years] ?? 0)) {
       const ok = await download(s);
       if (ok === null) { console.log(`VEX has no results for ${s.years}.`); none.push(s.years); writeFileSync(NONE, JSON.stringify(none)); continue; }
       if (!ok) { if (Date.now() > until) break; continue; }
       changed.push(s.years);
     }
     const u = s.u ? await download(s, true) : null;
-    if (u !== false) { note(s, { vexu: u ? 1 : 0 }); if (!changed.includes(s.years)) changed.push(s.years); }
+    if (u !== false) { note(s, { vexu: u ? 1 : 0, ...(REDO[s.years] && { redo: REDO[s.years] }) }); if (!changed.includes(s.years)) changed.push(s.years); }
   } catch (e) {
     if (e.limited) { console.log("VEX asked us to slow down. The next run carries on."); break; }
     console.log(`${s.years} stopped: ${e.message}`); // the next run tries again; other seasons do not have to wait
