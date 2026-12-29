@@ -1,0 +1,37 @@
+name: Make an event recap
+# Started by hand with an event's code, once its final is over. The video is shown at /recap/ on the site.
+on:
+  workflow_dispatch:
+    inputs:
+      event:
+        description: Event code, such as RE-V5RC-26-4952
+        required: true
+permissions:
+  contents: write
+  actions: write
+concurrency:
+  group: recap
+jobs:
+  video:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg fonts-noto-cjk fonts-noto-color-emoji
+      - run: node scripts/recap.mjs
+        env:
+          EVENT: ${{ inputs.event }}
+      - run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add site/recap
+          git diff --cached --quiet && exit 0
+          git commit -m "Event recap video"
+          for i in 1 2 3 4 5; do git pull --rebase && git push && break; sleep 10; done
+          gh workflow run update.yml --ref main
+        env:
+          GH_TOKEN: ${{ github.token }}

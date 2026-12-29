@@ -1,0 +1,81 @@
+// Makes a recap video of one event: numbers, qualifying, highest score, the road to the final, the final and the champions.
+// Usage: EVENT=RE-V5RC-26-4952 node scripts/recap.mjs   (env DATA = a folder or address with the site's json files, FRAME = seconds,seconds only draws those)
+import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { spawn } from "node:child_process";
+import path from "node:path";
+import { pathToFileURL } from "node:url";
+import { chromium } from "playwright-core";
+
+const sku = (process.env.EVENT || "").trim().toUpperCase(), FROM = process.env.DATA || "https://stataboy.github.io/vex-scout", OUT = "site/recap";
+if (!/^[A-Z0-9-]{5,40}$/.test(sku)) throw new Error("Which event? Set EVENT to its code.");
+const load = async (name) => (FROM.startsWith("http") ? (await fetch(`${FROM}/${name}?t=${Date.now()}`)).json() : JSON.parse(readFileSync(path.join(FROM, name), "utf8")));
+const [[info, ...T], [events, ...M], [, ...calendar], [aw, ...awards]] = await Promise.all(["teams.json", "matches.json", "events.json", "awards.json"].map(load));
+const at = events.findIndex((e) => e[3] === sku), ev = calendar.find((e) => e[0] === sku), l = M.filter((m) => m[0] === at).reverse(); // oldest first
+if (at < 0 || !ev) throw new Error(`${sku} has no results.`);
+const num = (k) => (typeof k === "number" ? T[k][0] : k), nameOf = (n) => { const t = T.find((t) => t[0] === n); return t && t[1] !== n ? t[1] : ""; }, side = (s) => s.map(num);
+const day = (d, o) => new Date(`${d}T12:00:00Z`).toLocaleDateString("en-US", { timeZone: "UTC", ...o }), end = ev[3] || ev[2];
+
+const quals = l.filter((m) => m[2] === 2), finals = l.filter((m) => m[2] === 5), last = finals.at(-1);
+if (!last) throw new Error("The final has not been played yet.");
+// With several divisions the last final decides. All its games are between the same two alliances.
+const id = (s) => side(s).sort().join(), same = finals.filter((m) => [id(m[6]), id(m[7])].sort().join("|") === [id(last[6]), id(last[7])].sort().join("|"));
+const red = id(same[0][6]), games = same.map((m) => (id(m[6]) === red ? [m[4], m[5]] : [m[5], m[4]])), w = [0, 0];
+for (const g of games) if (g[0] !== g[1]) w[g[0] > g[1] ? 0 : 1]++;
+const said = (awards.find((a) => a[0] === sku)?.[1] ?? []).find(([n]) => /^tournament champions?$/i.test(aw.names[n]))?.[2]?.map(num);
+if (w[0] === w[1] && !said) throw new Error("The final is not decided yet.");
+const R = side(same[0][6]), Bl = side(same[0][7]), redWon = said ? R.every((n) => said.includes(n)) : w[0] > w[1], champs = redWon ? R : Bl, key = [...champs].sort().join();
+const ROUND = { 6: "Round of 16", 3: "Quarterfinal", 4: "Semifinal" };
+const road = l.filter((m) => ROUND[m[2]] && [id(m[6]), id(m[7])].includes(key)).map((m) => { const r = id(m[6]) === key; return { round: ROUND[m[2]], us: r ? m[4] : m[5], them: r ? m[5] : m[4], foes: side(r ? m[7] : m[6]) }; }).filter((x) => x.us > x.them).slice(-3);
+const rec = new Map();
+for (const m of quals) for (const [s, d] of [[m[6], m[4] - m[5]], [m[7], m[5] - m[4]]]) for (const k of s) { const x = rec.get(k) ?? [0, 0, 0]; x[d > 0 ? 0 : d < 0 ? 1 : 2]++; rec.set(k, x); }
+const pts = new Map((ev[10] || []).map((p) => [p[0], p])), official = pts.size > 0 && [...pts.values()].every((p) => p[4]) && new Set([...pts.values()].map((p) => p[5] || 0)).size === 1;
+const order = [...rec].filter(([k]) => typeof k === "number").sort(([a, x], [b, y]) => (official ? pts.get(a)[4] - pts.get(b)[4] : 2 * y[0] + y[2] - 2 * x[0] - x[2] || (pts.get(b)?.[1] ?? 0) - (pts.get(a)?.[1] ?? 0) || (pts.get(b)?.[2] ?? 0) - (pts.get(a)?.[2] ?? 0))).slice(0, 5);
+const best = l.flatMap((m) => [{ m, score: m[4], teams: side(m[6]), red: true }, { m, score: m[5], teams: side(m[7]), red: false }]).sort((a, b) => b.score - a.score)[0];
+const title = ev[1].replace(/[™®]/g, "").replace(/\s*(VEX )?V5 (Robotics Competition|RC).*$|\s*VEX Robotics Competition.*$|\s*Signature Event.*$|:.*$/i, "").trim(), words = title.split(" "), lines = [];
+for (const x of words) if (lines.length && (lines.at(-1) + " " + x).length <= 10) lines[lines.length - 1] += " " + x; else lines.push(x);
+const place = (t) => { const [state, country, region] = info.places[t[4]]; return [region?.includes("not known") ? state : region || state, country !== "United States" && country !== region ? country : ""].filter(Boolean).join(", "); };
+const others = [...champs, ...(redWon ? Bl : R), ...order.map(([k]) => num(k))];
+const data = {
+  title: lines, dates: ev[3] ? `${day(ev[2], { month: "long", day: "numeric" })} to ${day(end, { month: "long", day: "numeric", year: "numeric" })}` : day(end, { month: "long", day: "numeric", year: "numeric" }), where: [ev[4], ev[5] || ev[6]].filter(Boolean).join(", "),
+  teams: rec.size, matches: l.length, official, quals: order.map(([k, x]) => ({ number: T[k][0], name: T[k][1] || T[k][0], where: place(T[k]), rec: x.join("-") })),
+  high: { score: best.score, teams: best.teams, red: best.red, match: `In ${best.m[1].replace(/^Q(\d+)/, "qualifier $1").replace(/^R16 #(\d+).*/, "round of 16, match $1").replace(/^QF #(\d+).*/, "quarterfinal $1").replace(/^SF #(\d+).*/, "semifinal $1").replace(/^Final #\d+-(\d+)/, "game $1 of the final")}` },
+  path: road, final: { red: R, blue: Bl, games }, champs: { teams: champs, names: champs.map(nameOf), red: redWon },
+  hs: [], ms: [], top: [...new Set(others)].slice(0, 4).map((number) => ({ number })),
+};
+console.log(JSON.stringify(data, null, 1));
+const score = games.map((g) => (redWon ? g : [g[1], g[0]]).join("–")).join(", "), who = champs.join(" and "), comeback = games.length === 3 && (redWon ? games[0][0] < games[0][1] : games[0][1] < games[0][0]);
+const caption = [`🏆 ${who} win the ${title}!`, "", `${comeback ? "They lost game 1 of the final, then came back to win it" : "The final"}: ${score}`, `Highest score: ${best.score} by ${best.teams.join(" and ")}`, `${data.teams} teams, ${data.matches} matches`, "", `Bracket, awards and every match: stataboy.github.io/vex-scout/#event-${sku}`, "", "#VEXRobotics #V5RC #VEXOverride #robotics #STEM"].join("\n");
+
+mkdirSync("weekly/tmp", { recursive: true });
+const font = (n) => pathToFileURL(path.resolve(`node_modules/@fontsource-variable/${n}/files/${n}-latin-wght-normal.woff2`)).href, film0 = readFileSync("weekly/film.html", "utf8"), cut = film0.indexOf("const S=[];");
+writeFileSync("weekly/tmp/recap.html", (film0.slice(0, cut) + readFileSync("weekly/recap.js", "utf8") + "</script>").replace("NUNITO", font("nunito")).replace("INTER", font("inter")).replace("/*DATA*/null", () => JSON.stringify(data).replace(/</g, "\\u003c")));
+const browser = await chromium.launch({ executablePath: process.env.CHROME || "/usr/bin/google-chrome", args: ["--allow-file-access-from-files"] });
+async function film(tall) {
+  const page = await browser.newPage({ viewport: tall ? { width: 1080, height: 1920 } : { width: 1920, height: 1080 } });
+  page.on("pageerror", (e) => { console.error(e); process.exitCode = 1; });
+  await page.goto(pathToFileURL(path.resolve("weekly/tmp/recap.html")).href + (tall ? "#tall" : ""));
+  await page.evaluate(() => Promise.all([document.fonts.load("900 40px Nunito"), document.fonts.load("600 40px Inter")]));
+  const [total, starts] = await page.evaluate("[TOTAL, ST]");
+  console.log(tall ? "Upright:" : "Wide:", total.toFixed(1), "seconds; scenes at", starts.map((x) => x.toFixed(1)).join(" "));
+  const shot = async (t) => { await page.evaluate((t) => seek(t), t); return page.screenshot({ type: "jpeg", quality: 92 }); };
+  if (process.env.FRAME) { for (const [i, s] of starts.entries()) writeFileSync(`weekly/tmp/${tall ? "u" : "f"}${i}.jpg`, await shot(s + ((starts[i + 1] ?? total) - s) * 0.8)); return page.close(); }
+  const name = `${sku}${tall ? "-short" : ""}.mp4`, tmp = `weekly/tmp/${name}`;
+  const ff = spawn("ffmpeg", ["-y", "-loglevel", "error", "-f", "image2pipe", "-framerate", "30", "-c:v", "mjpeg", "-i", "-", "-i", "weekly/music.m4a", "-t", String(total), "-vf", "scale=out_color_matrix=bt709:out_range=tv,format=yuv420p", "-af", `afade=t=out:st=${total - 1.2}:d=1.2`,
+    "-c:v", "libx264", "-preset", "medium", "-crf", "24", "-maxrate", "4500k", "-bufsize", "9000k", "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-c:a", "aac", "-b:a", "160k", "-movflags", "+faststart", tmp], { stdio: ["pipe", "inherit", "inherit"] });
+  const done = new Promise((ok, no) => ff.on("close", (c) => (c ? no(new Error(`ffmpeg ${c}`)) : ok())));
+  for (let i = 0; i < total * 30; i++) if (!ff.stdin.write(await shot(i / 30))) await new Promise((r) => ff.stdin.once("drain", r));
+  ff.stdin.end();
+  await done;
+  if (!tall) writeFileSync(`${OUT}/${sku}.jpg`, await shot(starts.at(-2) + 3));
+  await page.close();
+  copyFileSync(tmp, `${OUT}/${name}`);
+  return name;
+}
+mkdirSync(OUT, { recursive: true });
+const file = await film(false), short = await film(true);
+await browser.close();
+if (process.env.FRAME) { console.log(caption); process.exit(); }
+const old = existsSync(`${OUT}/list.json`) ? JSON.parse(readFileSync(`${OUT}/list.json`, "utf8")) : [];
+writeFileSync(`${OUT}/list.json`, `${JSON.stringify([{ sku, title, dates: data.dates, champions: who, file, short, cover: `${sku}.jpg`, caption }, ...old.filter((x) => x.sku !== sku)].slice(0, 12), null, 1)}\n`);
+rmSync("weekly/tmp", { recursive: true, force: true });
+console.log("Made", file);
