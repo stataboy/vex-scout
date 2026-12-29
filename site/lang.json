@@ -388,7 +388,11 @@
 "Link copied": "Enlace copiado",
 "Share this bracket": "Compartir este cuadro",
 "Share this page": "Compartir esta página",
-"Champions": "Campeones"
+"Champions": "Campeones",
+"Qualification results": "Resultados de clasificación",
+"Elimination matches": "Partidos eliminatorios",
+"Minimize all": "Minimizar todo",
+"Open all": "Abrir todo"
 },
 "zh": {
 "Home": "首页",
@@ -779,6 +783,10 @@
 "Link copied": "链接已复制",
 "Share this bracket": "分享此对阵图",
 "Share this page": "分享此页面",
-"Champions": "冠军"
+"Champions": "冠军",
+"Qualification results": "资格赛成绩",
+"Elimination matches": "淘汰赛",
+"Minimize all": "全部收起",
+"Open all": "全部展开"
 }
 }
