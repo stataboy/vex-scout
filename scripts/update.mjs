@@ -69,7 +69,7 @@ if (result.failed > 0.05 * events.length) {
 if (!result.ranOut) {
   const share = quick ? 12_000 : Math.min(10, minutes) * 60_000;
   console.log("Awards:", await syncAwards(api, db, { log: console.log, until: Date.now() + share }));
-  if (!quick) console.log("Places in the tables:", await fillRanks(api, db, events, Date.now() + Math.min(8, minutes) * 60_000));
+  console.log("Places in the tables:", await fillRanks(api, db, events, Date.now() + (quick ? 6000 : Math.min(8, minutes) * 60_000)));
   console.log("Team lists:", await syncRosters(api, db, { log: console.log, until: Date.now() + share }));
 }
 const starts = await streamStarts(Object.values(readStreams()).flat().map((s) => s.id), JSON.parse((await meta("streams")) ?? "{}"));
