@@ -109,6 +109,7 @@ async function download(s, vexu = false) {
   mkdirSync(dir, { recursive: true });
   const n = await exportSite(db, dir, new Date(Date.parse(last) + DAY).toISOString());
   if (!n) return null;
+  n.matches -= dropEmpty(dir);
   if (!vexu) {
     applyPastFixes(dir, s.years);
     addDifficulty(dir); // again, now that every team is in its place
@@ -119,6 +120,13 @@ async function download(s, vexu = false) {
 }
 const card = (s) => { const f = path.join(OUT, s.years, "season.json"); return existsSync(f) ? read(f) : {}; };
 const note = (s, more) => writeFileSync(path.join(OUT, s.years, "season.json"), JSON.stringify({ years: s.years, ...card(s), ...more }) + "\n");
+
+// Some old events list matches with no teams and no score. Those go; matches with a score stay, even where VEX does not say who played.
+export function dropEmpty(dir) {
+  const f = path.join(dir, "matches.json"), [events, ...l] = read(f), kept = l.filter((m) => m[6].length || m[7].length || m[4] || m[5]);
+  if (kept.length < l.length) writeFileSync(f, `[\n${[events, ...kept].map((r) => JSON.stringify(r)).join(",\n")}\n]\n`);
+  return l.length - kept.length;
+}
 
 // seasons.json lists what is here. teams.json holds one line per team and season, for the profiles.
 export function summarize(out = OUT) {
