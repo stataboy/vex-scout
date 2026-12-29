@@ -1,0 +1,33 @@
+name: Make the Monday video
+# Every Monday morning (US Eastern): last week's biggest movers and more, shown at /weekly/ on the site.
+on:
+  schedule:
+    - cron: "23 10 * * 1"
+  workflow_dispatch:
+permissions:
+  contents: write
+  actions: write
+concurrency:
+  group: weekly
+jobs:
+  video:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg fonts-noto-cjk fonts-noto-color-emoji
+      - run: node scripts/weekly.mjs
+      - run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add site/weekly
+          git diff --cached --quiet && exit 0
+          git commit -m "Weekly video"
+          for i in 1 2 3 4 5; do git pull --rebase && git push && break; sleep 10; done
+          gh workflow run update.yml --ref main
+        env:
+          GH_TOKEN: ${{ github.token }}
