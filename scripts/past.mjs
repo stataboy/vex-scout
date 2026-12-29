@@ -30,8 +30,8 @@ if (existsSync("past-paused.txt")) {
 const key = process.env.VEX_API_KEY?.trim();
 if (!key) throw new Error("There is no VEX_API_KEY secret.");
 // The live update shares the key and comes first, so this looks at the site once a minute and
-// waits while new scores are coming in, goes gently while an event is on but quiet, and goes fast when nothing is being played.
-const FAST = Number(process.env.GAP || 750), GENTLE = 1300, QUIET = 10 * 60_000;
+// goes slowly while new scores are coming in, gently while an event is on but quiet, and fast when nothing is being played.
+const FAST = Number(process.env.GAP || 750), GENTLE = 1300, SLOW = 2600, QUIET = 10 * 60_000;
 let gapNow = FAST, looked = 0, scores = "", newAt = 0;
 async function look() {
   looked = Date.now();
@@ -40,18 +40,13 @@ async function look() {
     const on = Object.keys(x.events).length && looked - Date.parse(x.updated) < 20 * 60_000, now = JSON.stringify(x.events);
     if (on && now !== scores) newAt = looked;
     scores = now;
-    gapNow = !on ? FAST : looked - newAt < QUIET ? 0 : GENTLE; // 0 means wait
+    gapNow = !on ? FAST : looked - newAt < QUIET ? SLOW : GENTLE;
   } catch { gapNow = GENTLE; }
 }
 const gap = async () => {
   if (process.env.GAP) return FAST;
   if (Date.now() - looked > 60_000) await look();
-  for (let told = false; !gapNow && Date.now() < until; told = true) {
-    if (!told) console.log(new Date().toISOString(), "New scores are coming in, so this waits.");
-    await new Promise((r) => setTimeout(r, 60_000));
-    await look();
-  }
-  return gapNow || GENTLE;
+  return gapNow;
 };
 const api = vexClient({ key, gap });
 mkdirSync("data", { recursive: true });

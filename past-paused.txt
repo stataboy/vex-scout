@@ -1,1 +1,0 @@
-The owner asked on December 28, 2026 to put off the remaining past seasons. To carry on: delete this file, then run "Download past seasons" with seasons = 99.
