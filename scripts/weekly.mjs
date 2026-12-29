@@ -44,7 +44,7 @@ if (played.length < 20) { console.log(`Only ${played.length} matches in three we
 
 const label = (t) => t.number, side = (l) => l.map((k) => (typeof k === "number" ? T[k].number : k));
 const best = played.flatMap((m) => [{ m, score: m.r, teams: side(m.red), red: true }, { m, score: m.b, teams: side(m.blue), red: false }]).sort((a, b) => b.score - a.score)[0];
-const short = (n) => n.replace(/[™®]/g, "").replace(/\b(VEX )?V5( Robotics Competition|RC)?\b|\bVEX Robotics Competition\b|\bV5RC\b|\bVEX\b(?= (Override|Tournament|Qualifier))/gi, "").replace(/\bOverride\b/gi, "").replace(/\s+:/g, ":").replace(/:([\s,]*[:,])+/g, ":").replace(/\s+Presented by .*$/i, "").replace(/\(\s*\)/g, "").replace(/[\s:,–-]+$/, "").replace(/\s+/g, " ").trim();
+const short = (n) => n.replace(/[™®]/g, "").replace(/\b(VEX )?V5( Robotics Competition|RC)?\b|\bVEX Robotics Competition\b|\bV5RC\b|\bVEX\b(?= (Override|Tournament|Qualifier))/gi, "").replace(/\bOverride\b/gi, "").replace(/\s+:/g, ":").replace(/:([\s,]*[:,])+/g, ":").replace(/\s+Presented by .*$/i, "").replace(/\(\s*\)/g, "").replace(/:?\s*•.*$/, "").replace(/\s*\/\s*\(/, " (").replace(/[\s:,–-]+$/, "").replace(/\s+/g, " ").trim();
 const cal = new Map(calendar.map((r) => [r[0], r])), [{ names }, ...won] = awardsFile;
 const champions = won.map(([sku, list]) => ({ r: cal.get(sku), win: list.find(([k]) => names[k] === "Tournament Champions")?.[2] ?? [] }))
   .filter(({ r, win }) => r && win.length && (r[3] || r[2]) >= from && (r[3] || r[2]) <= to)
