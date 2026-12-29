@@ -103,7 +103,6 @@ mkdirSync(OUT, { recursive: true });
 const name = await film(false), short_ = await film(true);
 if (process.env.FRAME) { console.log(caption); await browser.close(); process.exit(); }
 await browser.close();
-copyFileSync(tmp, `${OUT}/${name}`);
 const files = readdirSync(OUT).filter((f) => /^\d{4}-\d\d-\d\d\.mp4$/.test(f)).sort().reverse();
 for (const f of files.slice(KEEP)) for (const x of [f, f.replace(".mp4", "-short.mp4")]) rmSync(`${OUT}/${x}`, { force: true });
 const old = existsSync(`${OUT}/list.json`) ? JSON.parse(readFileSync(`${OUT}/list.json`, "utf8")) : [];

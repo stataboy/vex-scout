@@ -383,7 +383,9 @@
 "Too close to call": "Demasiado parejo",
 "No competitions yet. Press the ☆ next to any competition in": "Aún no hay competencias. Pulsa la ☆ junto a cualquier competencia en",
 "Team at an event": "Equipo en un evento",
-"Follow VEX Scout": "Sigue a VEX Scout"
+"Follow VEX Scout": "Sigue a VEX Scout",
+"Share VEX Scout": "Compartir VEX Scout",
+"Link copied": "Enlace copiado"
 },
 "zh": {
 "Home": "首页",
@@ -769,6 +771,8 @@
 "Too close to call": "难分胜负",
 "No competitions yet. Press the ☆ next to any competition in": "还没有收藏赛事。点击赛事旁的 ☆ 收藏：",
 "Team at an event": "赛事中的队伍",
-"Follow VEX Scout": "关注 VEX Scout"
+"Follow VEX Scout": "关注 VEX Scout",
+"Share VEX Scout": "分享 VEX Scout",
+"Link copied": "链接已复制"
 }
 }
