@@ -17,7 +17,7 @@ const OUT = "site/past", V5RC = 1, VURC = 4, DAY = 864e5;
 const want = Number(process.env.SEASONS || 3), until = Date.now() + Number(process.env.TIME_LIMIT_MINUTES || 300) * 60_000;
 const read = (f) => JSON.parse(readFileSync(f, "utf8"));
 if (process.argv.includes("--recount")) { // after a change to the formula: work the saved seasons out again, without VEX
-  for (const d of readdirSync(OUT)) if (existsSync(path.join(OUT, d, "season.json"))) console.log(d, "teams with Worlds wins:", addWorlds(path.join(OUT, d)), "region fixes:", applyPastFixes(path.join(OUT, d), d), "regions rated:", addDifficulty(path.join(OUT, d)));
+  for (const d of readdirSync(OUT)) if (existsSync(path.join(OUT, d, "season.json"))) console.log(d, "teams with Worlds wins:", addWorlds(path.join(OUT, d)), "region fixes:", applyPastFixes(path.join(OUT, d), d), "regions rated:", addDifficulty(path.join(OUT, d)), existsSync(path.join(OUT, d, "vexu", "teams.json")) ? addDifficulty(path.join(OUT, d, "vexu"), { vexu: true }) : "");
   summarize();
   process.exit();
 }
