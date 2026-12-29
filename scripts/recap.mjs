@@ -26,6 +26,19 @@ if (w[0] === w[1] && !said) throw new Error("The final is not decided yet.");
 const R = side(same[0][6]), Bl = side(same[0][7]), redWon = said ? R.every((n) => said.includes(n)) : w[0] > w[1], champs = redWon ? R : Bl, key = [...champs].sort().join();
 const ROUND = { 6: "Round of 16", 3: "Quarterfinal", 4: "Semifinal" };
 const road = l.filter((m) => ROUND[m[2]] && [id(m[6]), id(m[7])].includes(key)).map((m) => { const r = id(m[6]) === key; return { round: ROUND[m[2]], us: r ? m[4] : m[5], them: r ? m[5] : m[4], foes: side(r ? m[7] : m[6]) }; }).filter((x) => x.us > x.them).slice(-3);
+// The bracket, worked out backwards from the final: rounds[0] = the two finalists, rounds[1] = the four semifinalists and so on, in drawing order.
+const ko = l.filter((m) => ROUND[m[2]]), rounds = [[{ t: R, f: 0, won: redWon }, { t: Bl, f: 1, won: !redWon }]];
+for (const r of [4, 3, 6]) {
+  const next = rounds.at(-1).flatMap((e) => {
+    const m = e && ko.filter((m) => m[2] === r && [id(m[6]), id(m[7])].includes([...e.t].sort().join())).at(-1);
+    if (!m) return [null, null];
+    const a = side(m[6]), b = side(m[7]), mine = [...e.t].sort().join() === id(m[6]);
+    return mine ? [{ t: e.t, f: e.f, won: true }, { t: b, f: -1, won: false }] : [{ t: a, f: -1, won: false }, { t: e.t, f: e.f, won: true }];
+  });
+  if (!next.some(Boolean)) break;
+  rounds.push(next);
+}
+const inBracket = new Set(rounds.flat().filter(Boolean).flatMap((e) => e.t));
 const rec = new Map();
 for (const m of quals) for (const [s, d] of [[m[6], m[4] - m[5]], [m[7], m[5] - m[4]]]) for (const k of s) { const x = rec.get(k) ?? [0, 0, 0]; x[d > 0 ? 0 : d < 0 ? 1 : 2]++; rec.set(k, x); }
 const pts = new Map((ev[10] || []).map((p) => [p[0], p])), official = pts.size > 0 && [...pts.values()].every((p) => p[4]) && new Set([...pts.values()].map((p) => p[5] || 0)).size === 1;
@@ -37,9 +50,10 @@ const place = (t) => { const [state, country, region] = info.places[t[4]]; retur
 const others = [...champs, ...(redWon ? Bl : R), ...order.map(([k]) => num(k))];
 const data = {
   title: lines, dates: ev[3] ? `${day(ev[2], { month: "long", day: "numeric" })} to ${day(end, { month: "long", day: "numeric", year: "numeric" })}` : day(end, { month: "long", day: "numeric", year: "numeric" }), where: [ev[4], ev[5] || ev[6]].filter(Boolean).join(", "),
-  teams: rec.size, matches: l.length, official, quals: order.map(([k, x]) => ({ number: T[k][0], name: T[k][1] || T[k][0], where: place(T[k]), rec: x.join("-") })),
-  high: { score: best.score, teams: best.teams, red: best.red, match: `In ${best.m[1].replace(/^Q(\d+)/, "qualifier $1").replace(/^R16 #(\d+).*/, "round of 16, match $1").replace(/^QF #(\d+).*/, "quarterfinal $1").replace(/^SF #(\d+).*/, "semifinal $1").replace(/^Final #\d+-(\d+)/, "game $1 of the final")}` },
-  path: road, final: { red: R, blue: Bl, games }, champs: { teams: champs, names: champs.map(nameOf), red: redWon },
+  teams: rec.size, matches: l.length, all: [...rec.keys()].map(num).sort((a, b) => parseInt(a) - parseInt(b) || (a < b ? -1 : 1)).map((n) => [n, inBracket.has(n) ? 1 : 0]), inn: inBracket.size, rounds,
+  unbeaten: [...rec.values()].filter((x) => x[0] && !x[1] && !x[2]).length, official, quals: order.map(([k, x]) => ({ number: T[k][0], name: T[k][1] || T[k][0], where: place(T[k]), rec: x })),
+  high: { score: best.score, teams: best.teams, red: best.red, redTeams: side(best.m[6]), blueTeams: side(best.m[7]), rs: best.m[4], bs: best.m[5], label: { 2: "Match", 6: "Round", 3: "Quarter", 4: "Semi", 5: "Final" }[best.m[2]] + (best.m[2] === 2 ? " " + best.m[1].replace(/\D/g, "") : ""), match: `In ${best.m[1].replace(/^Q(\d+)/, "qualifier $1").replace(/^R16 #(\d+).*/, "round of 16, match $1").replace(/^QF #(\d+).*/, "quarterfinal $1").replace(/^SF #(\d+).*/, "semifinal $1").replace(/^Final #\d+-(\d+)/, "game $1 of the final")}` },
+  score: games.map((g) => (redWon ? g : [g[1], g[0]]).join("–")).join("\u00a0\u00a0\u00a0"), path: road, final: { red: R, blue: Bl, games }, champs: { teams: champs, names: champs.map(nameOf), red: redWon },
   hs: [], ms: [], top: [...new Set(others)].slice(0, 4).map((number) => ({ number })),
 };
 console.log(JSON.stringify(data, null, 1));
@@ -58,7 +72,7 @@ async function film(tall) {
   const [total, starts] = await page.evaluate("[TOTAL, ST]");
   console.log(tall ? "Upright:" : "Wide:", total.toFixed(1), "seconds; scenes at", starts.map((x) => x.toFixed(1)).join(" "));
   const shot = async (t) => { await page.evaluate((t) => seek(t), t); return page.screenshot({ type: "jpeg", quality: 92 }); };
-  if (process.env.FRAME) { for (const [i, s] of starts.entries()) writeFileSync(`weekly/tmp/${tall ? "u" : "f"}${i}.jpg`, await shot(s + ((starts[i + 1] ?? total) - s) * 0.8)); return page.close(); }
+  if (process.env.FRAME) { for (const [i, s] of starts.entries()) writeFileSync(`weekly/tmp/${tall ? "u" : "f"}${i}.jpg`, await shot(s + ((starts[i + 1] ?? total) - s) * +(process.env.AT || 0.85))); return page.close(); }
   const name = `${sku}${tall ? "-short" : ""}.mp4`, tmp = `weekly/tmp/${name}`;
   const ff = spawn("ffmpeg", ["-y", "-loglevel", "error", "-f", "image2pipe", "-framerate", "30", "-c:v", "mjpeg", "-i", "-", "-i", "weekly/music.m4a", "-t", String(total), "-vf", "scale=out_color_matrix=bt709:out_range=tv,format=yuv420p", "-af", `afade=t=out:st=${total - 1.2}:d=1.2`,
     "-c:v", "libx264", "-preset", "medium", "-crf", "24", "-maxrate", "4500k", "-bufsize", "9000k", "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-c:a", "aac", "-b:a", "160k", "-movflags", "+faststart", tmp], { stdio: ["pipe", "inherit", "inherit"] });
