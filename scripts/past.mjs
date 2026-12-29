@@ -21,6 +21,12 @@ if (process.argv.includes("--recount")) { // after a change to the formula: work
   summarize();
   process.exit();
 }
+// While this file is in the repository, nothing is downloaded and the workflow does not start itself again.
+if (existsSync("past-paused.txt")) {
+  console.log("Past seasons are on hold:", readFileSync("past-paused.txt", "utf8").trim());
+  if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, "changed=\nleft=0\n");
+  process.exit();
+}
 const key = process.env.VEX_API_KEY?.trim();
 if (!key) throw new Error("There is no VEX_API_KEY secret.");
 // The live update shares the key and comes first, so this looks at the site once a minute and
