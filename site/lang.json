@@ -382,7 +382,8 @@
 "You are back online.": "Ya tienes conexión.",
 "Too close to call": "Demasiado parejo",
 "No competitions yet. Press the ☆ next to any competition in": "Aún no hay competencias. Pulsa la ☆ junto a cualquier competencia en",
-"Team at an event": "Equipo en un evento"
+"Team at an event": "Equipo en un evento",
+"Follow VEX Scout": "Sigue a VEX Scout"
 },
 "zh": {
 "Home": "首页",
@@ -767,6 +768,7 @@
 "You are back online.": "已恢复联网。",
 "Too close to call": "难分胜负",
 "No competitions yet. Press the ☆ next to any competition in": "还没有收藏赛事。点击赛事旁的 ☆ 收藏：",
-"Team at an event": "赛事中的队伍"
+"Team at an event": "赛事中的队伍",
+"Follow VEX Scout": "关注 VEX Scout"
 }
 }

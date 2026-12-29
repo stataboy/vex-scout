@@ -69,33 +69,45 @@ mkdirSync("weekly/tmp", { recursive: true });
 const font = (n) => pathToFileURL(path.resolve(`node_modules/@fontsource-variable/${n}/files/${n}-latin-wght-normal.woff2`)).href;
 writeFileSync("weekly/tmp/film.html", readFileSync("weekly/film.html", "utf8").replace("NUNITO", font("nunito")).replace("INTER", font("inter")).replace("/*DATA*/null", () => JSON.stringify(data).replace(/</g, "\\u003c")));
 const browser = await chromium.launch({ executablePath: process.env.CHROME || "/usr/bin/google-chrome", args: ["--allow-file-access-from-files"] });
-const page = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
-page.on("pageerror", (e) => { console.error(e); process.exitCode = 1; });
-await page.goto(pathToFileURL(path.resolve("weekly/tmp/film.html")).href);
-await page.evaluate(() => Promise.all([document.fonts.load("900 40px Nunito"), document.fonts.load("600 40px Inter")]));
-const [total, starts] = await page.evaluate("[TOTAL, ST]");
-console.log("Length", total.toFixed(1), "seconds; scenes at", starts.map((x) => x.toFixed(1)).join(" "));
-const shot = async (t) => { await page.evaluate((t) => seek(t), t); return page.screenshot({ type: "jpeg", quality: 92 }); };
-if (process.env.FRAME) {
-  for (const [i, t] of process.env.FRAME.split(",").entries()) writeFileSync(`weekly/tmp/f${i}.jpg`, await shot(Number(t)));
-  await browser.close(); process.exit();
+// Two versions: the wide one for YouTube and the site, and a short upright one for Reels and Shorts.
+async function film(tall) {
+  const page = await browser.newPage({ viewport: tall ? { width: 1080, height: 1920 } : { width: 1920, height: 1080 } });
+  page.on("pageerror", (e) => { console.error(e); process.exitCode = 1; });
+  await page.goto(pathToFileURL(path.resolve("weekly/tmp/film.html")).href + (tall ? "#tall" : ""));
+  await page.evaluate(() => Promise.all([document.fonts.load("900 40px Nunito"), document.fonts.load("600 40px Inter")]));
+  const [total, starts] = await page.evaluate("[TOTAL, ST]");
+  console.log(tall ? "Upright:" : "Wide:", total.toFixed(1), "seconds; scenes at", starts.map((x) => x.toFixed(1)).join(" "));
+  const shot = async (t) => { await page.evaluate((t) => seek(t), t); return page.screenshot({ type: "jpeg", quality: 92 }); };
+  if (process.env.FRAME) {
+    for (const [i, t] of process.env.FRAME.split(",").entries()) if (Number(t) < total) writeFileSync(`weekly/tmp/${tall ? "u" : "f"}${i}.jpg`, await shot(Number(t)));
+    return page.close();
+  }
+  const name = `${iso(monday)}${tall ? "-short" : ""}.mp4`, tmp = `weekly/tmp/${name}`;
+  const ff = spawn("ffmpeg", ["-y", "-loglevel", "error", "-f", "image2pipe", "-framerate", "30", "-c:v", "mjpeg", "-i", "-", "-i", "weekly/music.m4a", "-t", String(total),
+    "-vf", "scale=out_color_matrix=bt709:out_range=tv,format=yuv420p", "-af", `afade=t=out:st=${total - 1.2}:d=1.2`, "-c:v", "libx264", "-preset", "medium", "-crf", tall ? "23" : "25", "-maxrate", tall ? "5000k" : "3000k", "-bufsize", "8000k",
+    "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-c:a", "aac", "-b:a", "160k", "-movflags", "+faststart", tmp], { stdio: ["pipe", "inherit", "inherit"] });
+  const done = new Promise((ok, no) => ff.on("close", (c) => (c ? no(new Error(`ffmpeg ${c}`)) : ok())));
+  for (let i = 0; i < total * 30; i++) if (!ff.stdin.write(await shot(i / 30))) await new Promise((r) => ff.stdin.once("drain", r));
+  ff.stdin.end();
+  await done;
+  writeFileSync(`${OUT}/cover${tall ? "-short" : ""}.jpg`, await shot(starts[0] + (tall ? 2.5 : 4.5)));
+  await page.close();
+  copyFileSync(tmp, `${OUT}/${name}`);
+  return name;
 }
+// Ready to paste under a post. Only teams that went up are named.
+const caption = [data.hs[0] ? `${data.hs[0].number} ${data.hs[0].name} climbed ${Math.round(data.hs[0].d)} points ${data.span}! 📈` : "The week in VEX", "",
+  ...(data.hs.length ? ["Biggest movers:", ...data.hs.map((x, i) => `${i + 1}. ${x.number} ${x.name} (+${Math.round(x.d)})`), ""] : []), `Highest score: ${data.high.score} by ${data.high.teams.join(" and ")}`, "",
+  "Is your team next? Look it up free: stataboy.github.io/vex-scout", "Follow for a new video every Monday.", "", "#VEXRobotics #V5RC #VEXOverride #robotics #STEM"].join("\n");
 mkdirSync(OUT, { recursive: true });
-const name = `${iso(monday)}.mp4`, tmp = `weekly/tmp/${name}`;
-const ff = spawn("ffmpeg", ["-y", "-loglevel", "error", "-f", "image2pipe", "-framerate", "30", "-c:v", "mjpeg", "-i", "-", "-i", "weekly/music.m4a", "-t", String(total),
-  "-vf", "scale=out_color_matrix=bt709:out_range=tv,format=yuv420p", "-af", `afade=t=out:st=${total - 1.2}:d=1.2`, "-c:v", "libx264", "-preset", "medium", "-crf", "25", "-maxrate", "3000k", "-bufsize", "6000k",
-  "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-c:a", "aac", "-b:a", "160k", "-movflags", "+faststart", tmp], { stdio: ["pipe", "inherit", "inherit"] });
-const done = new Promise((ok, no) => ff.on("close", (c) => (c ? no(new Error(`ffmpeg ${c}`)) : ok())));
-for (let i = 0; i < total * 30; i++) if (!ff.stdin.write(await shot(i / 30))) await new Promise((r) => ff.stdin.once("drain", r));
-ff.stdin.end();
-await done;
-writeFileSync(`${OUT}/cover.jpg`, await (async () => { await page.setViewportSize({ width: 1920, height: 1080 }); return shot(starts[0] + 4.5); })());
+const name = await film(false), short_ = await film(true);
+if (process.env.FRAME) { console.log(caption); await browser.close(); process.exit(); }
 await browser.close();
 copyFileSync(tmp, `${OUT}/${name}`);
 const files = readdirSync(OUT).filter((f) => /^\d{4}-\d\d-\d\d\.mp4$/.test(f)).sort().reverse();
-for (const f of files.slice(KEEP)) rmSync(`${OUT}/${f}`);
+for (const f of files.slice(KEEP)) for (const x of [f, f.replace(".mp4", "-short.mp4")]) rmSync(`${OUT}/${x}`, { force: true });
 const old = existsSync(`${OUT}/list.json`) ? JSON.parse(readFileSync(`${OUT}/list.json`, "utf8")) : [];
-const list = [{ file: name, dates: data.dates, mover: data.hs[0] ? `${data.hs[0].number} ${data.hs[0].name}` : "" }, ...old.filter((x) => x.file !== name)].slice(0, KEEP);
+const list = [{ file: name, short: short_, caption, dates: data.dates, mover: data.hs[0] ? `${data.hs[0].number} ${data.hs[0].name}` : "" }, ...old.filter((x) => x.file !== name)].slice(0, KEEP);
 writeFileSync(`${OUT}/list.json`, `${JSON.stringify(list, null, 1)}\n`);
 rmSync("weekly/tmp", { recursive: true, force: true });
 console.log("Made", name);
