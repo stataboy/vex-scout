@@ -1,5 +1,5 @@
 [
-{"names":["Build Award","Design Award","Excellence Award","Tournament Champions","Robot Skills Champion","Robot Skills 2nd Place","Tournament Finalists","Create Award","Tournament Semifinalists","Sportsmanship Award","Judges Award","Think Award","Amaze Award","Innovate Award","World Champions (WC)","World Championship Finalists (WC)","Division Champions (WC)","Division Finalists (WC)"],"checked":47},
+{"names":["Build Award","Design Award","Excellence Award","Tournament Champions","Robot Skills Champion","Robot Skills 2nd Place","Tournament Finalists","Create Award","Tournament Semifinalists","Sportsmanship Award","Judges Award","Think Award","Amaze Award","Innovate Award"],"checked":46},
 ["RE-VEXU-19-8762",[[0,0,[128]]]],
 ["RE-VEXU-19-1558",[[1,0,[137]]]],
 ["RE-VEXU-19-0443",[[2,1,[126]],[3,1,[106]],[1,0,[116]],[4,0,[106]],[5,0,[125]],[6,0,[116]],[0,0,[13]],[7,0,[106]],[8,0,[13]]]],
@@ -37,6 +37,5 @@
 ["RE-VEXU-19-9662",[[2,1,[15]],[3,1,[15]],[1,0,[102]],[4,0,[15]],[6,1,[139]],[10,0,[45]]]],
 ["RE-VEXU-19-1201",[[2,1,[121]],[3,1,[154]],[1,1,[152]],[4,1,[52]],[5,1,[127]],[6,1,[122]],[11,1,[53]],[12,1,[156]],[0,1,[128]],[7,1,[148]]]],
 ["RE-VEXU-19-9865",[[2,1,[78]],[3,0,[150]],[1,0,[25]],[4,0,[150]]]],
-["RE-VEXU-20-1659",[[2,1,[137]],[3,0,[137]],[1,0,[137]],[10,1,[117]]]],
-["RE-VEXU-19-8380",[[14,0,[15]],[15,0,[81]],[16,0,[15,81]],[17,0,[21,127]]]]
+["RE-VEXU-20-1659",[[2,1,[137]],[3,0,[137]],[1,0,[137]],[10,1,[117]]]]
 ]

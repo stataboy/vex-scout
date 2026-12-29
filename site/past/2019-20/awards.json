@@ -1,5 +1,5 @@
 [
-{"names":["Tournament Champions","Robot Skills Champion","Excellence Award","Design Award","Robot Skills 2nd Place","Innovate Award","Tournament Finalists","Think Award","Amaze Award","Build Award","Create Award","Judges Award","Energy Award","Sportsmanship Award","Tournament Semifinalists","Future Award","Excellence Award - High School","Excellence Award - Middle School","Inspire Award","Design Award - Middle School","Robot Skills 3rd Place","Volunteer of the Year Award","Teamwork Award","Service Award","Educate Award","Tournament Quarterfinalists","World Champions (WC)","World Championship Finalists (WC)","Division Champions (WC)","Division Finalists (WC)"],"checked":1260},
+{"names":["Tournament Champions","Robot Skills Champion","Excellence Award","Design Award","Robot Skills 2nd Place","Innovate Award","Tournament Finalists","Think Award","Amaze Award","Build Award","Create Award","Judges Award","Energy Award","Sportsmanship Award","Tournament Semifinalists","Future Award","Excellence Award - High School","Excellence Award - Middle School","Inspire Award","Design Award - Middle School","Robot Skills 3rd Place","Volunteer of the Year Award","Teamwork Award","Service Award","Educate Award","Tournament Quarterfinalists"],"checked":1258},
 ["RE-VRC-19-8130",[[0,0,[2723,2828]],[1,0,[2828]]]],
 ["RE-VRC-19-8272",[[2,1,[2723]],[0,0,[2723,2828]],[3,0,[6555]],[1,0,[2723]],[4,0,[2828]],[5,0,[886]],[6,0,[6277,6555]],[7,0,[446]],[8,0,[2382]],[9,0,[6277]],[10,0,[3379]],[11,0,[2821]],[12,0,[478]],[13,0,[6641]]]],
 ["RE-VRC-19-8172",[[2,0,[10357]],[0,0,[10357,10419]],[3,0,[10418]],[11,0,[10419]]]],
@@ -1120,7 +1120,5 @@
 ["RE-VRC-19-1124",[[2,1,[4731]],[0,1,[2407,2414]],[3,1,[3741]],[1,0,[2414]],[6,1,[3740,10087]],[7,0,[3650]],[8,0,[2414]],[9,0,[8835]],[10,0,[2407]],[11,0,[10083]],[13,0,[4183]]]],
 ["RE-VRC-19-0859",[[2,1,[4640]],[0,1,[9125,4641]],[3,1,[4644]],[1,1,[4641]],[5,0,[3308]],[6,0,[4737,5086]],[7,0,[8627]],[8,0,[9094]],[9,0,[9125]],[10,0,[4641]],[11,0,[10789]],[12,0,[4737]],[13,0,[5088]]]],
 ["RE-VRC-19-0863",[[2,1,[1597]],[0,1,[1488,5866]],[3,1,[5092]],[1,1,[1488]],[5,0,[5867]],[6,1,[1486,5867]],[7,0,[5090]],[8,0,[2665]],[9,0,[5866]],[10,0,[3314]],[11,0,[1949]],[12,0,[1487]],[13,0,[1951]]]],
-["RE-VRC-19-9740",[[2,1,[5043]],[0,1,[5565,10468]],[3,1,[5041]],[1,1,[2619]],[6,1,[8485,5041]],[7,0,[5131]],[8,0,[9479]],[10,0,[2590]],[11,0,[2593]],[12,0,[2591]],[13,0,[2616]]]],
-["RE-VRC-19-8378",[[26,0,[2407,2700]],[27,0,[596,9933]],[28,0,[1655,396,2407,2700,596,3955,9933,4917]],[29,0,[5457,5915,2414,3455,3956,857,10287,997]]]],
-["RE-VRC-19-8379",[[26,0,[2060,4277]],[27,0,[2109,2997]],[28,0,[1032,1751,1754,1796,1808,2060,2109,2266,2820,2997,615,642,3404,4266,4277,4571]],[29,0,[1180,5464,1196,1362,6555,2094,2660,7739,3207,8451,4196,4265,19,4508,4513,938]]]]
+["RE-VRC-19-9740",[[2,1,[5043]],[0,1,[5565,10468]],[3,1,[5041]],[1,1,[2619]],[6,1,[8485,5041]],[7,0,[5131]],[8,0,[9479]],[10,0,[2590]],[11,0,[2593]],[12,0,[2591]],[13,0,[2616]]]]
 ]
