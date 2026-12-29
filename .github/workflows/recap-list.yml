@@ -4,6 +4,9 @@ on:
     inputs:
       day:
         required: true
+      events:
+        description: Event codes to show the video's numbers for
+        default: ""
 permissions:
   contents: read
 jobs:
@@ -17,3 +20,6 @@ jobs:
       - run: node scripts/recap-list.mjs
         env:
           DAY: ${{ inputs.day }}
+      - run: for e in $EVENTS; do DRY=1 EVENT=$e node scripts/recap.mjs; done
+        env:
+          EVENTS: ${{ inputs.events }}

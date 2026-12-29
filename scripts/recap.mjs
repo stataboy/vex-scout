@@ -4,7 +4,6 @@ import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSyn
 import { spawn } from "node:child_process";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
-import { chromium } from "playwright-core";
 
 const sku = (process.env.EVENT || "").trim().toUpperCase(), FROM = process.env.DATA || "https://stataboy.github.io/vex-scout", OUT = "site/recap";
 if (!/^[A-Z0-9-]{5,40}$/.test(sku)) throw new Error("Which event? Set EVENT to its code.");
@@ -44,24 +43,31 @@ for (const m of quals) for (const [s, d] of [[m[6], m[4] - m[5]], [m[7], m[5] - 
 const pts = new Map((ev[10] || []).map((p) => [p[0], p])), official = pts.size > 0 && [...pts.values()].every((p) => p[4]) && new Set([...pts.values()].map((p) => p[5] || 0)).size === 1;
 const order = [...rec].filter(([k]) => typeof k === "number").sort(([a, x], [b, y]) => (official ? pts.get(a)[4] - pts.get(b)[4] : 2 * y[0] + y[2] - 2 * x[0] - x[2] || (pts.get(b)?.[1] ?? 0) - (pts.get(a)?.[1] ?? 0) || (pts.get(b)?.[2] ?? 0) - (pts.get(a)?.[2] ?? 0))).slice(0, 5);
 const best = l.flatMap((m) => [{ m, score: m[4], teams: side(m[6]), red: true }, { m, score: m[5], teams: side(m[7]), red: false }]).sort((a, b) => b.score - a.score)[0];
-const title = ev[1].replace(/[™®]/g, "").replace(/\s*(VEX )?V5 (Robotics Competition|RC).*$|\s*VEX Robotics Competition.*$|\s*Signature Event.*$|:.*$/i, "").trim(), words = title.split(" "), lines = [];
-for (const x of words) if (lines.length && (lines.at(-1) + " " + x).length <= 10) lines[lines.length - 1] += " " + x; else lines.push(x);
+const title = ev[1].replace(/[™®]/g, "").replace(/\s+@ .*$|!/g, "").replace(/\s*(VEX )?V5 (Robotics Competition|RC).*$|\s*VEX Robotics Competition.*$|\s*Signature Event.*$|:.*$/i, "").trim(), words = title.split(" "), lines = [];
+for (const x of words) if (lines.length && (lines.at(-1) + " " + x).length <= 13) lines[lines.length - 1] += " " + x; else lines.push(x);
 const place = (t) => { const [state, country, region] = info.places[t[4]]; return [region?.includes("not known") ? state : region || state, country !== "United States" && country !== region ? country : ""].filter(Boolean).join(", "); };
 const others = [...champs, ...(redWon ? Bl : R), ...order.map(([k]) => num(k))];
+// Awards for teams, the biggest first. The finalists and champions have their own scenes.
+const BIG = [/excellence/i, /^design/i, /innovate/i, /^think/i, /amaze/i, /^build/i, /^create/i, /judges/i, /skills/i];
+const prizes = (awards.find((a) => a[0] === sku)?.[1] ?? []).map((a) => [aw.names[a[0]].replace(/\s*\(.*?\)\s*/g, " ").trim(), (a[2] ?? []).map(num)]).filter(([n, t]) => t.length && t.length < 3 && BIG.some((r) => r.test(n)) && !/tournament|volunteer|mentor|teacher|partner/i.test(n))
+  .sort((a, b) => BIG.findIndex((r) => r.test(a[0])) - BIG.findIndex((r) => r.test(b[0]))).slice(0, 6).map(([n, t]) => ({ name: n.replace(/ Award/, ""), teams: t, who: t.length === 1 ? nameOf(t[0]) : "" }));
 const data = {
   title: lines, dates: ev[3] ? `${day(ev[2], { month: "long", day: "numeric" })} to ${day(end, { month: "long", day: "numeric", year: "numeric" })}` : day(end, { month: "long", day: "numeric", year: "numeric" }), where: [ev[4], ev[5] || ev[6]].filter(Boolean).join(", "),
   teams: rec.size, matches: l.length, all: [...rec.keys()].map(num).sort((a, b) => parseInt(a) - parseInt(b) || (a < b ? -1 : 1)).map((n) => [n, inBracket.has(n) ? 1 : 0]), inn: inBracket.size, rounds,
   unbeaten: [...rec.values()].filter((x) => x[0] && !x[1] && !x[2]).length, official, quals: order.map(([k, x]) => ({ number: T[k][0], name: T[k][1] || T[k][0], where: place(T[k]), rec: x })),
   high: { score: best.score, teams: best.teams, red: best.red, redTeams: side(best.m[6]), blueTeams: side(best.m[7]), rs: best.m[4], bs: best.m[5], label: { 2: "Match", 6: "Round", 3: "Quarter", 4: "Semi", 5: "Final" }[best.m[2]] + (best.m[2] === 2 ? " " + best.m[1].replace(/\D/g, "") : ""), match: `In ${best.m[1].replace(/^Q(\d+)/, "qualifier $1").replace(/^R16 #(\d+).*/, "round of 16, match $1").replace(/^QF #(\d+).*/, "quarterfinal $1").replace(/^SF #(\d+).*/, "semifinal $1").replace(/^Final #\d+-(\d+)/, "game $1 of the final")}` },
-  score: games.map((g) => (redWon ? g : [g[1], g[0]]).join("–")).join("\u00a0\u00a0\u00a0"), path: road, final: { red: R, blue: Bl, games }, champs: { teams: champs, names: champs.map(nameOf), red: redWon },
+  awards: prizes, score: games.map((g) => (redWon ? g : [g[1], g[0]]).join("–")).join("\u00a0\u00a0\u00a0"), path: road, final: { red: R, blue: Bl, games }, champs: { teams: champs, names: champs.map(nameOf), red: redWon },
   hs: [], ms: [], top: [...new Set(others)].slice(0, 4).map((number) => ({ number })),
 };
-console.log(JSON.stringify(data, null, 1));
+console.log("DATA", JSON.stringify(data));
 const score = games.map((g) => (redWon ? g : [g[1], g[0]]).join("–")).join(", "), who = champs.join(" and "), comeback = games.length === 3 && (redWon ? games[0][0] < games[0][1] : games[0][1] < games[0][0]);
 const caption = [`🏆 ${who} win the ${title}!`, "", `${comeback ? "They lost game 1 of the final, then came back to win it" : "The final"}: ${score}`, `Highest score: ${best.score} by ${best.teams.join(" and ")}`, `${data.teams} teams, ${data.matches} matches`, "", `Bracket, awards and every match: stataboy.github.io/vex-scout/#event-${sku}`, "", "#VEXRobotics #V5RC #VEXOverride #robotics #STEM"].join("\n");
 
+if (process.env.DRY) process.exit();
+const { chromium } = await import("playwright-core");
 mkdirSync("weekly/tmp", { recursive: true });
 const font = (n) => pathToFileURL(path.resolve(`node_modules/@fontsource-variable/${n}/files/${n}-latin-wght-normal.woff2`)).href, film0 = readFileSync("weekly/film.html", "utf8"), cut = film0.indexOf("const S=[];");
+if (process.env.DATAFILE) Object.assign(data, JSON.parse(readFileSync(process.env.DATAFILE, "utf8")));
 writeFileSync("weekly/tmp/recap.html", (film0.slice(0, cut) + readFileSync("weekly/recap.js", "utf8") + "</script>").replace("NUNITO", font("nunito")).replace("INTER", font("inter")).replace("/*DATA*/null", () => JSON.stringify(data).replace(/</g, "\\u003c")));
 const browser = await chromium.launch({ executablePath: process.env.CHROME || "/usr/bin/google-chrome", args: ["--allow-file-access-from-files"] });
 async function film(tall) {
