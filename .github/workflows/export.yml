@@ -1,0 +1,18 @@
+name: Export for predictor test
+on: { push: { branches: [predictor-test] } }
+permissions: { contents: write }
+jobs:
+  x:
+    runs-on: ubuntu-latest
+    if: github.actor != 'github-actions[bot]'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm ci
+      - uses: actions/cache/restore@v4
+        with: { path: data, key: vex-data-none, restore-keys: vex-data- }
+      - run: node export-test.mjs
+      - run: |
+          git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f out.json && git commit -qm "Test data" && git push
