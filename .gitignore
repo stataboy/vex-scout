@@ -3,3 +3,5 @@ data
 .env*
 pc-app/copy/
 weekly/tmp/
+iqdata
+site/iq/*.json

@@ -54,6 +54,14 @@ jobs:
         with:
           path: data
           key: vex-data-${{ github.run_id }}-${{ github.run_attempt }}
+      # VEX IQ has its own download (iq.yml). Its newest files go on the site here. The page itself is only shown with its data.
+      - uses: actions/cache/restore@v4
+        continue-on-error: true
+        with:
+          path: iqdata
+          key: vexiq-${{ github.run_id }}
+          restore-keys: vexiq-
+      - run: if [ -f iqdata/site/teams.json ]; then cp iqdata/site/*.json site/iq/; else rm -rf site/iq; fi
       # Only a push may publish the data saved in the repository; other runs publish fresh results or nothing.
       - if: ${{ !cancelled() && (steps.update.outputs.fresh == 'true' || github.event_name == 'push') }}
         uses: actions/upload-pages-artifact@v3
