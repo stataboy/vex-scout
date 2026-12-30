@@ -3,8 +3,7 @@ name: Download VEX IQ
 on:
   workflow_dispatch:
   schedule:
-    - cron: "11 */3 * * 2-4" # UTC, Tuesday to Thursday: every three hours
-    - cron: "11 * * * 5,6,0,1" # Friday to Monday: every hour
+    - cron: "11 * * * *" # every hour; while events are being played it keeps restarting itself
 
 permissions:
   contents: read
@@ -33,6 +32,7 @@ jobs:
         run: node scripts/iq.mjs
         env:
           VEX_API_KEY: ${{ secrets.VEX_API_KEY }}
+          YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
           TIME_LIMIT_MINUTES: "40"
       - if: always() && hashFiles('iqdata/iq.db') != ''
         uses: actions/cache/save@v4
@@ -44,12 +44,12 @@ jobs:
         run: gh workflow run iq.yml --ref main -R "$GITHUB_REPOSITORY"
         env:
           GH_TOKEN: ${{ github.token }}
-      # While VEX IQ events are being played: put the results online (V5 matches do that by themselves), wait a little and go again.
-      - if: steps.iq.outputs.today == 'true' && steps.iq.outputs.v5 != 'true'
+      # While VEX IQ events are being played: put the results online (V5 matches do that by themselves) and go again.
+      - if: steps.iq.outputs.playing == 'true' && steps.iq.outputs.v5 != 'true'
         run: gh workflow run update.yml --ref main -R "$GITHUB_REPOSITORY"
         env:
           GH_TOKEN: ${{ github.token }}
-      - if: steps.iq.outputs.today == 'true' && !(steps.iq.outputs.left > 0)
-        run: sleep 420; gh workflow run iq.yml --ref main -R "$GITHUB_REPOSITORY"
+      - if: steps.iq.outputs.playing == 'true' && !(steps.iq.outputs.left > 0)
+        run: sleep 20; gh workflow run iq.yml --ref main -R "$GITHUB_REPOSITORY"
         env:
           GH_TOKEN: ${{ github.token }}
