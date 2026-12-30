@@ -21,4 +21,4 @@ const stats = await updateIq(vexClient({ key, gap: pace }), db, { until: Date.no
 console.log(stats);
 const saved = await exportIq(db, "iqdata/site");
 console.log(saved ?? "The first download is not finished, so there is nothing to show yet.");
-if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, `left=${stats.left}\nready=${Boolean(saved)}\ntoday=${stats.today}\n`);
+if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, `left=${stats.left}\nready=${Boolean(saved)}\ntoday=${stats.today}\nv5=${gap > 2000}\n`);

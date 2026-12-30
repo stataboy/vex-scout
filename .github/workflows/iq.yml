@@ -44,3 +44,12 @@ jobs:
         run: gh workflow run iq.yml --ref main -R "$GITHUB_REPOSITORY"
         env:
           GH_TOKEN: ${{ github.token }}
+      # While VEX IQ events are being played: put the results online (V5 matches do that by themselves), wait a little and go again.
+      - if: steps.iq.outputs.today == 'true' && steps.iq.outputs.v5 != 'true'
+        run: gh workflow run update.yml --ref main -R "$GITHUB_REPOSITORY"
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - if: steps.iq.outputs.today == 'true' && !(steps.iq.outputs.left > 0)
+        run: sleep 420; gh workflow run iq.yml --ref main -R "$GITHUB_REPOSITORY"
+        env:
+          GH_TOKEN: ${{ github.token }}

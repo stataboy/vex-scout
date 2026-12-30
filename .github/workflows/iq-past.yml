@@ -1,0 +1,63 @@
+name: Download past VEX IQ seasons
+# Each finished season is downloaded once and saved in site/iq/past. This starts itself again until all are saved, then stops.
+# To put it on hold, add a file iq-past-paused.txt.
+on:
+  workflow_dispatch:
+    inputs:
+      round:
+        description: Leave this alone (counts restarts)
+        default: "1"
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: iq-past
+  cancel-in-progress: false
+
+jobs:
+  past:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - uses: actions/cache/restore@v4
+        with:
+          path: iqpast
+          key: vexiqpast-${{ github.run_id }}
+          restore-keys: vexiqpast-
+      - id: past
+        run: node scripts/iq-past.mjs
+        env:
+          VEX_API_KEY: ${{ secrets.VEX_API_KEY }}
+          TIME_LIMIT_MINUTES: "240"
+      - if: always() && hashFiles('iqpast/*.db') != ''
+        uses: actions/cache/save@v4
+        with:
+          path: iqpast
+          key: vexiqpast-${{ github.run_id }}-${{ github.run_attempt }}
+      - if: steps.past.outputs.changed != ''
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          cp -r site/iq/past /tmp/iqpast
+          for i in 1 2 3 4 5; do
+            git fetch origin main && git reset --hard origin/main
+            mkdir -p site/iq/past
+            rm -rf "site/iq/past/${{ steps.past.outputs.changed }}"
+            cp -r "/tmp/iqpast/${{ steps.past.outputs.changed }}" site/iq/past/
+            node scripts/iq-past.mjs --list
+            git add site/iq/past
+            git commit -m "Add a past VEX IQ season"
+            git push origin HEAD:main && break
+            sleep 10
+          done
+      - if: steps.past.outputs.left > 0 && fromJSON(inputs.round) < 90
+        run: gh workflow run iq-past.yml --ref main -f round=$(( ${{ fromJSON(inputs.round) }} + 1 ))
