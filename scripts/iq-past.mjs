@@ -13,6 +13,10 @@ mkdirSync(OUT, { recursive: true });
 export const summarize = () => {
   const l = readdirSync(OUT).filter((d) => existsSync(path.join(OUT, d, "season.json"))).sort().reverse().map((d) => [d, read(path.join(OUT, d, "season.json")).name]);
   writeFileSync(path.join(OUT, "seasons.json"), `${JSON.stringify(l)}\n`);
+  // Every team's ranks in earlier seasons: number to [years, rank, ranked teams of its level, name].
+  const teams = {};
+  for (const [years] of l) { const [info, ...rows] = read(path.join(OUT, years, "teams.json")); for (const t of rows) if (t[14]) (teams[t[0]] ??= []).push([years, t[14], info.ranked[t[5]] ?? 0, t[1] === t[0] ? "" : t[1]]); }
+  writeFileSync(path.join(OUT, "teams.json"), `${JSON.stringify(teams)}\n`);
 };
 if (process.argv.includes("--list")) { summarize(); process.exit(); }
 if (!key) throw new Error("No VEX_API_KEY.");

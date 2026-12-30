@@ -5,4 +5,5 @@ pc-app/copy/
 weekly/tmp/
 iqdata
 site/iq/*.json
+!site/iq/lang.json
 iqpast
