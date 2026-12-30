@@ -1,0 +1,46 @@
+name: Download VEX IQ
+# VEX IQ has its own job, so it never holds up the V5 results. It leaves its files in the cache, and update.yml puts them on the site.
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "11 */3 * * 2-4" # UTC, Tuesday to Thursday: every three hours
+    - cron: "11 * * * 5,6,0,1" # Friday to Monday: every hour
+
+permissions:
+  contents: read
+  actions: write
+
+concurrency:
+  group: iq
+  cancel-in-progress: false
+
+jobs:
+  iq:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - uses: actions/cache/restore@v4
+        with:
+          path: data
+          key: vexiq-${{ github.run_id }}
+          restore-keys: vexiq-
+      - id: iq
+        run: node scripts/iq.mjs
+        env:
+          VEX_API_KEY: ${{ secrets.VEX_API_KEY }}
+          TIME_LIMIT_MINUTES: "40"
+      - if: always() && hashFiles('data/iq.db') != ''
+        uses: actions/cache/save@v4
+        with:
+          path: data
+          key: vexiq-${{ github.run_id }}-${{ github.run_attempt }}
+      # Carry on right away while there is a lot left, such as during the first download.
+      - if: steps.iq.outputs.left > 0
+        run: gh workflow run iq.yml --ref main -R "$GITHUB_REPOSITORY"
+        env:
+          GH_TOKEN: ${{ github.token }}
