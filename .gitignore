@@ -6,4 +6,5 @@ weekly/tmp/
 iqdata
 site/iq/*.json
 !site/iq/lang.json
+!site/iq/streams.json
 iqpast

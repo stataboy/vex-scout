@@ -6,10 +6,11 @@ import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { chromium } from "playwright-core";
 import { isRanked, scoreRow } from "../lib/worlds.js";
+import { climbers } from "../lib/iq.js";
 
-const FROM = process.env.DATA || "https://stataboy.github.io/vex-scout", OUT = "site/weekly", KEEP = 8, DAY = 864e5;
+// PROGRAM=iq makes the VEX IQ one.
+const IQ = process.env.PROGRAM === "iq", FROM = process.env.DATA || `https://stataboy.github.io/vex-scout${IQ ? "/iq" : ""}`, OUT = IQ ? "site/iq/weekly" : "site/weekly", KEEP = 8, DAY = 864e5;
 const load = async (name) => (FROM.startsWith("http") ? (await fetch(`${FROM}/${name}?t=${Date.now()}`)).json() : JSON.parse(readFileSync(path.join(FROM, name), "utf8")));
-const [[info, ...teamRows], [events, ...matches], [, ...calendar], awardsFile] = await Promise.all(["teams.json", "matches.json", "events.json", "awards.json"].map(load));
 const iso = (ms) => new Date(ms).toISOString().slice(0, 10), nice = (d, o = { month: "long", day: "numeric" }) => new Date(`${d}T12:00:00Z`).toLocaleDateString("en-US", { ...o, timeZone: "UTC" });
 
 // The week that just ended: Monday to Sunday, in US Eastern time.
@@ -17,6 +18,8 @@ const today = process.env.DAY || new Date().toLocaleDateString("en-CA", { timeZo
 const noon = Date.parse(`${today}T12:00:00Z`), monday = noon - ((new Date(noon).getUTCDay() + 6) % 7) * DAY, to = iso(monday - DAY);
 
 const plain = (s) => String(s ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+async function v5() {
+const [[info, ...teamRows], [events, ...matches], [, ...calendar], awardsFile] = await Promise.all(["teams.json", "matches.json", "events.json", "awards.json"].map(load));
 let org = "";
 const T = teamRows.map((r, i) => { org = r[2] === 0 ? org : r[2]; const [state, country, region] = info.places[r[4]]; return { i, row: r, number: r[0], name: r[1] || r[0], org, ms: !!r[5], where: [region?.includes("not known") ? state : region || state, plain(country) !== plain(region) && country !== "United States" ? country : ""].filter(Boolean).join(", ") }; });
 const M = matches.map((m) => ({ e: events[m[0]], round: m[2], date: m[3] || events[m[0]][1], r: m[4], b: m[5], red: m[6], blue: m[7] })).reverse(); // oldest first, the order the site rates them in
@@ -54,7 +57,7 @@ const size = (r) => (Array.isArray(r[9]) ? r[9].length : 0) || (Array.isArray(r[
 const next = [...new Set([...later.sort((a, b) => (a[2] < b[2] ? -1 : 1)), ...ahead.sort((a, b) => size(b) - size(a))])].slice(0, 4).sort((a, b) => (a[2] < b[2] ? -1 : 1));
 const y = (d) => d.slice(0, 4), sameYear = y(from) === y(to);
 
-const data = {
+return {
   dates: `${nice(from)}${sameYear ? "" : `, ${y(from)}`} to ${nice(to)}, ${y(to)}`, span: weeks === 1 ? "this week" : `in the last ${weeks === 2 ? "two" : "three"} weeks`, asOf: nice(iso(Date.parse(info.updated)), { month: "long", day: "numeric", year: "numeric" }),
   count: { matches: played.length, events: new Set(played.map((m) => m.e[3] || m.e[0])).size },
   hs: get(false), ms: get(true),
@@ -63,6 +66,37 @@ const data = {
   top: T.filter((t) => isRanked(t.row, info.min)).map((t) => ({ number: t.number, name: t.name, where: t.where, score: scoreRow(t.row) })).sort((a, b) => b.score - a.score).slice(0, 5),
   next: next.map((r) => ({ date: nice(r[2], { month: "short", day: "numeric" }), name: short(r[1]), where: [r[4], r[5] || r[6]].filter(Boolean).join(", ") })),
 };
+}
+
+// VEX IQ: two teams share a score, so movers climb in the score out of 100 and there is no Elo.
+async function iq() {
+  const [[info, ...rows], [, ...ev], [{ names }, ...res], [, ...ms]] = await Promise.all(["teams.json", "events.json", "results.json", "matches.json"].map(load));
+  const T = rows.map((r) => { const [state, country, region] = info.places[r[4]], land = plain(region).includes(plain(country)) || country === "United States" ? "" : country; return { number: r[0], name: r[1] || r[0], level: r[5], where: [region?.includes("not known") ? state : region || state, land].filter(Boolean).join(", "), score: r[13], rank: r[14] }; });
+  const end = (e) => e[3] || e[2], noonOf = (d) => Date.parse(`${d}T12:00:00Z`), at = new Map(ev.map((e) => [e[0], noonOf(e[2])]));
+  const M = ms.filter((m) => m[3] > 0 && m[4] >= 0 && m[5] >= 0).map((m) => ({ e: ev[m[0]], round: m[2], score: m[3], a: m[4], b: m[5], at: noonOf(ev[m[0]][2]) })), S = res.flatMap(([sku, , sk]) => sk.map(([t, d, a]) => ({ team_id: t, best: d + a, at: at.get(sku) })));
+  let weeks = 1, from, up, played;
+  for (; weeks <= 3; weeks++) { from = iso(monday - weeks * 7 * DAY); up = climbers(M, S, (t) => T[t].level, noonOf(from) - DAY, noonOf(to)); played = M.filter((m) => m.e[2] >= from && m.e[2] <= to); if (up.filter((x) => T[x.t].level === 0).length >= 5 && up.filter((x) => T[x.t].level === 1).length >= 5) break; }
+  weeks = Math.min(weeks, 3);
+  if (played.length < 20) { console.log(`Only ${played.length} matches in three weeks, so there is no video this time.`); process.exit(); }
+  const tidy = (n) => n.replace(/[™®]/g, "").replace(/_/g, " ").replace(/\b(20\d\d ?[-–/] ?(20)?\d\d )?(the )?VEX ?IQ( Robotics)?( Competitions?| Challenge)?\b|\bVIQ(RC|C)\b|\bSignature Event\b|\bLevel Up!?/gi, " ").replace(/^VEX Robotics\s*\|?\s*/i, "").replace(/\(\s*\)/g, " ").replace(/\s+:/g, ":").replace(/\s+/g, " ").replace(/^[\s:|,–-]+|[\s:|,–-]+$/g, "").trim() || n;
+  // "Fun in the Sun: Elementary ES" becomes "Fun in the Sun (ES)".
+  const short = (n) => { const x = tidy(n), k = x.indexOf(":"), h = k < 0 ? x : x.slice(0, k).trim(), t = k < 0 ? "" : x.slice(k + 1); if (k < 0 || h.replace(/[^\p{L}]/gu, "").length < 5) return x; const m = /middle|\bMS\b/i.test(t), e = /elementary|\bES\b/i.test(t); return /\b(MS|ES)\b|middle|elementary/i.test(h) || m === e ? h : `${h} (${m ? "MS" : "ES"})`; };
+  const list = (g) => up.filter((x) => T[x.t].level === g).slice(0, 5).map((x) => ({ number: T[x.t].number, name: T[x.t].name, where: T[x.t].where, d: x.up })), best = [...played].sort((a, b) => b.score - a.score)[0];
+  const bySku = new Map(ev.map((e) => [e[0], e])), size = new Map(res.map(([sku, tb]) => [sku, tb.length]));
+  const wins = res.map(([sku, , , aw]) => ({ e: bySku.get(sku), win: aw.find(([k]) => /teamwork champion/i.test(names[k]) && !/division/i.test(names[k]))?.[2] ?? [] })).filter(({ e, win }) => e && win.length && end(e) >= from && end(e) <= to).sort((x, y) => y.e[8] - x.e[8] || size.get(y.e[0]) - size.get(x.e[0])).slice(0, 3);
+  const soon = ev.filter((e) => e[2] >= iso(monday) && e[2] < iso(monday + 7 * DAY)), later = ev.filter((e) => e[8] && e[2] >= iso(monday) && e[2] < iso(monday + 28 * DAY)), n = (e) => (Array.isArray(e[10]) ? e[10].length : 0);
+  const next = [...new Set([...later.sort((a, b) => (a[2] < b[2] ? -1 : 1)), ...soon.sort((a, b) => n(b) - n(a))])].slice(0, 4).sort((a, b) => (a[2] < b[2] ? -1 : 1)), y = (d) => d.slice(0, 4);
+  return {
+    words: { title: ["The week", "in VEX IQ"], size: 146, a: "Middle school", b: "Elementary school", rating: "score", points: "points", site: "stataboy.github.io/vex-scout/iq" },
+    dates: `${nice(from)}${y(from) === y(to) ? "" : `, ${y(from)}`} to ${nice(to)}, ${y(to)}`, span: weeks === 1 ? "this week" : `in the last ${weeks === 2 ? "two" : "three"} weeks`, asOf: nice(iso(Date.parse(info.updated)), { month: "long", day: "numeric", year: "numeric" }),
+    count: { matches: played.length, events: new Set(played.map((m) => m.e[0])).size }, hs: list(0), ms: list(1),
+    high: { score: best.score, teams: [T[best.a].number, T[best.b].number], red: true, event: short(best.e[1]) },
+    wins: wins.map(({ e, win }) => ({ event: short(e[1]), teams: win.slice(0, 2).map((k) => T[k].number) })),
+    top: T.filter((t) => t.level === 0 && t.rank).sort((a, b) => a.rank - b.rank).slice(0, 5).map(({ number, name, where, score }) => ({ number, name, where, score })),
+    next: next.map((e) => ({ date: nice(e[2], { month: "short", day: "numeric" }), name: short(e[1]), where: [e[4], e[5] || e[6]].filter(Boolean).join(", ") })),
+  };
+}
+const data = await (IQ ? iq() : v5()), gain = (d) => (IQ ? d.toFixed(1) : Math.round(d));
 console.log(JSON.stringify(data, null, 1));
 
 mkdirSync("weekly/tmp", { recursive: true });
@@ -96,9 +130,9 @@ async function film(tall) {
   return name;
 }
 // Ready to paste under a post. Only teams that went up are named.
-const caption = [data.hs[0] ? `${data.hs[0].number} ${data.hs[0].name} climbed ${Math.round(data.hs[0].d)} points ${data.span}! 📈` : "The week in VEX", "",
-  ...(data.hs.length ? ["Biggest movers:", ...data.hs.map((x, i) => `${i + 1}. ${x.number} ${x.name} (+${Math.round(x.d)})`), ""] : []), `Highest score: ${data.high.score} by ${data.high.teams.join(" and ")}`, "",
-  "Is your team next? Look it up free: stataboy.github.io/vex-scout", "Follow for a new video every Monday.", "", "#VEXRobotics #V5RC #VEXOverride #robotics #STEM"].join("\n");
+const caption = [data.hs[0] ? `${data.hs[0].number} ${data.hs[0].name} climbed ${gain(data.hs[0].d)} points ${data.span}! 📈` : `The week in ${IQ ? "VEX IQ" : "VEX"}`, "",
+  ...(data.hs.length ? ["Biggest movers:", ...data.hs.map((x, i) => `${i + 1}. ${x.number} ${x.name} (+${gain(x.d)})`), ""] : []), `Highest score: ${data.high.score} by ${data.high.teams.join(" and ")}`, "",
+  `Is your team next? Look it up free: stataboy.github.io/vex-scout${IQ ? "/iq" : ""}`, "Follow for a new video every Monday.", "", IQ ? "#VEXIQ #VIQRC #VEXLevelUp #robotics #STEM" : "#VEXRobotics #V5RC #VEXOverride #robotics #STEM"].join("\n");
 mkdirSync(OUT, { recursive: true });
 const name = await film(false), short_ = await film(true);
 if (process.env.FRAME) { console.log(caption); await browser.close(); process.exit(); }

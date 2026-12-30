@@ -404,7 +404,9 @@
 "Qualification results": "Resultados de clasificación",
 "Elimination matches": "Partidos eliminatorios",
 "Minimize all": "Minimizar todo",
-"Open all": "Abrir todo"
+"Open all": "Abrir todo",
+"Elementary school": "Primaria",
+"Open VEX IQ": "Abrir VEX IQ"
 },
 "zh": {
 "More": "更多",
@@ -811,6 +813,8 @@
 "Qualification results": "资格赛成绩",
 "Elimination matches": "淘汰赛",
 "Minimize all": "全部收起",
-"Open all": "全部展开"
+"Open all": "全部展开",
+"Elementary school": "小学",
+"Open VEX IQ": "打开 VEX IQ"
 }
 }
