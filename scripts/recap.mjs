@@ -5,9 +5,11 @@ import { spawn } from "node:child_process";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 
-const sku = (process.env.EVENT || "").trim().toUpperCase(), FROM = process.env.DATA || "https://stataboy.github.io/vex-scout", OUT = "site/recap";
+// Codes with IQ in them are VEX IQ events: those come from the VEX IQ files and go to site/iq/recap.
+const sku = (process.env.EVENT || "").trim().toUpperCase(), IQ = /IQ/.test(sku), FROM = process.env.DATA || `https://stataboy.github.io/vex-scout${IQ ? "/iq" : ""}`, OUT = IQ ? "site/iq/recap" : "site/recap";
 if (!/^[A-Z0-9-]{5,40}$/.test(sku)) throw new Error("Which event? Set EVENT to its code.");
 const load = async (name) => (FROM.startsWith("http") ? (await fetch(`${FROM}/${name}?t=${Date.now()}`)).json() : JSON.parse(readFileSync(path.join(FROM, name), "utf8")));
+async function v5() {
 const [[info, ...T], [events, ...M], [, ...calendar], [aw, ...awards]] = await Promise.all(["teams.json", "matches.json", "events.json", "awards.json"].map(load));
 const at = events.findIndex((e) => e[3] === sku), ev = calendar.find((e) => e[0] === sku), l = M.filter((m) => m[0] === at).reverse(); // oldest first
 if (at < 0 || !ev) throw new Error(`${sku} has no results.`);
@@ -59,9 +61,43 @@ const data = {
   awards: prizes, score: games.map((g) => (redWon ? g : [g[1], g[0]]).join("–")).join("\u00a0\u00a0\u00a0"), path: road, final: { red: R, blue: Bl, games }, champs: { teams: champs, names: champs.map(nameOf), red: redWon },
   hs: [], ms: [], top: [...new Set(others)].slice(0, 4).map((number) => ({ number })),
 };
-console.log("DATA", JSON.stringify(data));
 const score = games.map((g) => (redWon ? g : [g[1], g[0]]).join("–")).join(", "), who = champs.join(" and "), comeback = games.length === 3 && (redWon ? games[0][0] < games[0][1] : games[0][1] < games[0][0]);
 const caption = [`🏆 ${who} win the ${title}!`, "", `${comeback ? "They lost game 1 of the final, then came back to win it" : "The final"}: ${score}`, `Highest score: ${best.score} by ${best.teams.join(" and ")}`, `${data.teams} teams, ${data.matches} matches`, "", `Bracket, awards and every match: stataboy.github.io/vex-scout/#event-${sku}`, "", "#VEXRobotics #V5RC #VEXOverride #robotics #STEM"].join("\n");
+return { data, caption, title, who };
+}
+
+async function iq() {
+  const [[info, ...T], [, ...E], [{ names }, ...res], [, ...M]] = await Promise.all(["teams.json", "events.json", "results.json", "matches.json"].map(load));
+  const at = E.findIndex((e) => e[0] === sku), ev = E[at], r = res.find((x) => x[0] === sku), l = M.filter((m) => m[0] === at && m[3] > 0);
+  if (!ev || !l.length) throw new Error(`${sku} has no results.`);
+  const num = (k) => T[k]?.[0] ?? "?", nameOf = (k) => (T[k] && T[k][1] !== T[k][0] ? T[k][1] : ""), day = (d, o) => new Date(`${d}T12:00:00Z`).toLocaleDateString("en-US", { timeZone: "UTC", ...o }), end = ev[3] || ev[2];
+  const quals = l.filter((m) => m[2] === 2), all = l.filter((m) => m[2] > 2), whole = all.filter((m) => /^finals?$/i.test(m[6] || "")), finals = [...(whole.length ? whole : all)].sort((a, b) => b[3] - a[3]);
+  const prizesAll = r?.[3] ?? [], said = prizesAll.find(([k]) => /teamwork champion/i.test(names[k]) && !/division/i.test(names[k]))?.[2];
+  if (!finals.length) throw new Error("The finals have not been played yet.");
+  if (!said && new Set((r?.[1] ?? []).map((x) => x[4] || "")).size > 1 && !whole.length) throw new Error("The final among the divisions is not in yet.");
+  const best = finals[0], champs = said?.length ? said : [best[4], best[5]];
+  finals.sort((a, b) => b[3] - a[3] || (champs.includes(b[4]) ? 1 : 0) - (champs.includes(a[4]) ? 1 : 0));
+  const teams = [...new Set(quals.flatMap((m) => [m[4], m[5]]))].filter((k) => k >= 0), inn = new Set(all.flatMap((m) => [m[4], m[5]])), high = [...l].sort((a, b) => b[3] - a[3])[0];
+  const place = (k) => { const [state, country, region] = info.places[T[k][4]]; return [region?.includes("not known") ? state : region || state, country !== "United States" && !region?.includes(country) ? country : ""].filter(Boolean).join(", "); };
+  const title = ev[1].replace(/[™®!]/g, "").replace(/\s+@ .*$/, "").replace(/\s*(the )?(VEX ?IQ|VIQ(RC|C)?)\b.*$|\s*VEX Robotics Competition.*$|\s*Signature Event.*$|:.*$/i, "").replace(/^VEX Robotics\s*\|?\s*/i, "").replace(/[\s|,–-]+$/, "").trim() || ev[1].slice(0, 40), grade = /middle|\bMS\b/i.test(ev[1]) && !/elementary|\bES\b/i.test(ev[1]) ? "Middle school" : /elementary|\bES\b/i.test(ev[1]) && !/middle|\bMS\b/i.test(ev[1]) ? "Elementary school" : "";
+  const lines = [];
+  for (const x of title.split(" ")) if (lines.length && (lines.at(-1) + " " + x).length <= 13) lines[lines.length - 1] += " " + x; else lines.push(x);
+  const BIG = [/excellence/i, /^design/i, /innovate/i, /^think/i, /amaze/i, /^build/i, /^create/i, /judges/i, /skills champion/i];
+  const awards = prizesAll.map(([k, , t]) => [names[k].replace(/\s*\(.*?\)\s*/g, " ").trim(), t]).filter(([n, t]) => t.length && t.length < 3 && BIG.some((x) => x.test(n))).sort((a, b) => BIG.findIndex((x) => x.test(a[0])) - BIG.findIndex((x) => x.test(b[0]))).slice(0, 6).map(([n, t]) => ({ name: n.replace(/ Award/, ""), teams: t.map(num), who: t.length === 1 ? nameOf(t[0]) : "" }));
+  const pair = (m) => { const p = [m[4], m[5]]; return p.map(num); }, order = [...(r?.[1] ?? [])].sort((a, b) => b[2] - a[2]).slice(0, 5), who = champs.map(num).join(" and ");
+  const data = {
+    iq: 1, title: lines, dates: ev[3] ? `${day(ev[2], { month: "long", day: "numeric" })} to ${day(end, { month: "long", day: "numeric", year: "numeric" })}` : day(end, { month: "long", day: "numeric", year: "numeric" }), where: [[ev[4], ev[5] || ev[6]].filter(Boolean).join(", "), grade].filter(Boolean).join(". "),
+    teams: teams.length, matches: l.length, all: teams.map((k) => [num(k), inn.has(k) ? 1 : 0]).sort((a, b) => parseInt(a[0]) - parseInt(b[0]) || (a[0] < b[0] ? -1 : 1)), inn: inn.size, rounds: [], unbeaten: 0, official: true,
+    quals: order.map(([k, , avg]) => ({ number: num(k), name: T[k][1] || num(k), where: place(k), avg, rec: [0, 0, 0] })),
+    high: { score: high[3], teams: pair(high), label: high[2] === 2 ? `Match ${high[1].replace(/\D/g, "")}` : "Final" },
+    finals: finals.map((m) => ({ teams: pair(m), score: m[3] })), awards, score: `${best[3]} points together`, path: [], final: { red: [], blue: [], games: [] }, champs: { teams: champs.map(num), names: champs.map(nameOf), red: true },
+    hs: [], ms: [], top: [...new Set([...champs, ...order.map((x) => x[0])])].slice(0, 4).map((k) => ({ number: num(k) })),
+  };
+  const caption = [`🏆 ${who} win ${title}${grade ? ` (${grade.toLowerCase()})` : ""}!`, "", `Winning final: ${best[3]} points together${finals[1] ? `, second place had ${finals[1][3]}` : ""}`, `Highest score: ${high[3]} by ${pair(high).join(" and ")}`, `${data.teams} teams, ${data.matches} matches`, "", `Finals, awards and every match: stataboy.github.io/vex-scout/iq/#event-${sku}`, "", "#VEXIQ #VIQRC #VEXLevelUp #robotics #STEM"].join("\n");
+  return { data, caption, title: title + (grade ? ` (${grade === "Middle school" ? "MS" : "ES"})` : ""), who };
+}
+const { data, caption, title, who } = await (IQ ? iq() : v5());
+console.log("DATA", JSON.stringify(data));
 
 if (process.env.DRY) process.exit();
 const { chromium } = await import("playwright-core");
