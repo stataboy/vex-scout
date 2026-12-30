@@ -129,7 +129,11 @@
 "Slow start": "Empieza lento",
 "Average qualification score at each event": "Puntuación promedio de clasificación en cada evento",
 "Event finals": "Final del evento",
-"Worlds spot": "Pase al Mundial"
+"Worlds spot": "Pase al Mundial",
+"Watch the rules video": "Ver el video de las reglas",
+"New to VEX IQ? Watch how it works": "¿Nuevo en VEX IQ? Mira cómo funciona",
+"Open on YouTube": "Abrir en YouTube",
+"Official video from VEX Robotics.": "Video oficial de VEX Robotics."
 },
 "zh": {
 "Records": "纪录",
@@ -261,6 +265,10 @@
 "Slow start": "起步慢",
 "Average qualification score at each event": "各赛事资格赛平均得分",
 "Event finals": "赛事总决赛",
-"Worlds spot": "世锦赛名额"
+"Worlds spot": "世锦赛名额",
+"Watch the rules video": "观看规则视频",
+"New to VEX IQ? Watch how it works": "初次接触 VEX IQ？观看介绍",
+"Open on YouTube": "在 YouTube 打开",
+"Official video from VEX Robotics.": "VEX Robotics 官方视频。"
 }
 }
