@@ -466,7 +466,9 @@
 "General plan": "Plan general",
 "Plans are saved only in this browser.": "Los planes se guardan solo en este navegador.",
 "Save as a picture": "Guardar como imagen",
-"Delete this plan": "Eliminar este plan"
+"Delete this plan": "Eliminar este plan",
+"Look up a team": "Buscar un equipo",
+"Every key number at a glance": "Todos los datos clave de un vistazo"
 },
 "zh": {
 "More": "更多",
@@ -935,6 +937,8 @@
 "General plan": "总体计划",
 "Plans are saved only in this browser.": "计划只保存在此浏览器中。",
 "Save as a picture": "保存为图片",
-"Delete this plan": "删除此计划"
+"Delete this plan": "删除此计划",
+"Look up a team": "查询队伍",
+"Every key number at a glance": "关键数据一览"
 }
 }
