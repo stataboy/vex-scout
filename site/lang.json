@@ -468,7 +468,22 @@
 "Save as a picture": "Guardar como imagen",
 "Delete this plan": "Eliminar este plan",
 "Look up a team": "Buscar un equipo",
-"Every key number at a glance": "Todos los datos clave de un vistazo"
+"Every key number at a glance": "Todos los datos clave de un vistazo",
+"How the game works": "Cómo funciona el juego",
+"Watch the game video": "Ver el video del juego",
+"Words to know": "Palabras clave",
+"Live now and coming up": "En vivo y próximamente",
+"Completed": "Terminados",
+"All upcoming events": "Todos los próximos eventos",
+"All past events": "Todos los eventos pasados",
+"Players": "Jugadores",
+"Live": "En vivo",
+"Practice, plan and check the rules.": "Practica, planifica y revisa las reglas.",
+"Get ready for your next event.": "Prepárate para tu próximo evento.",
+"The side with more points wins.": "Gana el lado con más puntos.",
+"Robots stack pins and cups on goals to score.": "Los robots apilan pines y copas en las metas para sumar puntos.",
+"They flip the toggles on the walls to their own color.": "Giran los interruptores de las paredes a su propio color.",
+"Robots that finish in the middle of the field earn extra points.": "Los robots que terminan en el centro del campo ganan puntos extra."
 },
 "zh": {
 "More": "更多",
@@ -939,6 +954,21 @@
 "Save as a picture": "保存为图片",
 "Delete this plan": "删除此计划",
 "Look up a team": "查询队伍",
-"Every key number at a glance": "关键数据一览"
+"Every key number at a glance": "关键数据一览",
+"How the game works": "比赛怎么玩",
+"Watch the game video": "观看比赛视频",
+"Words to know": "常用词汇",
+"Live now and coming up": "正在直播与即将举行",
+"Completed": "已结束",
+"All upcoming events": "全部即将举行的赛事",
+"All past events": "全部往期赛事",
+"Players": "选手",
+"Live": "直播中",
+"Practice, plan and check the rules.": "练习、制定计划、查看规则。",
+"Get ready for your next event.": "为下一场赛事做好准备。",
+"The side with more points wins.": "得分更高的一方获胜。",
+"Robots stack pins and cups on goals to score.": "机器人把销柱和杯子叠放在目标上得分。",
+"They flip the toggles on the walls to their own color.": "它们把场地边的拨杆翻到自己的颜色。",
+"Robots that finish in the middle of the field earn extra points.": "比赛结束时位于场地中央的机器人可获得额外分数。"
 }
 }
