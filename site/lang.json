@@ -421,7 +421,13 @@
 "Difficulty of the team’s region": "Dificultad de la región del equipo",
 "Stream": "Transmisión",
 "Watch": "Ver",
-"Not run by VEX Robotics.": "No lo administra VEX Robotics."
+"Not run by VEX Robotics.": "No lo administra VEX Robotics.",
+"Scout any VEX V5 team": "Explora cualquier equipo de VEX V5",
+"Rankings, match results and predictions for teams around the world.": "Clasificación, resultados y predicciones de equipos de todo el mundo.",
+"Top teams": "Mejores equipos",
+"Events today and next": "Eventos de hoy y próximos",
+"Who would win": "Quién ganaría",
+"How a match works": "Cómo funciona un partido"
 },
 "zh": {
 "More": "更多",
@@ -845,6 +851,12 @@
 "Difficulty of the team’s region": "队伍所在赛区的难度",
 "Stream": "直播",
 "Watch": "观看",
-"Not run by VEX Robotics.": "非 VEX Robotics 官方网站。"
+"Not run by VEX Robotics.": "非 VEX Robotics 官方网站。",
+"Scout any VEX V5 team": "查找任意 VEX V5 队伍",
+"Rankings, match results and predictions for teams around the world.": "全球队伍的排名、比赛结果与预测。",
+"Top teams": "顶尖队伍",
+"Events today and next": "今天及即将举行的赛事",
+"Who would win": "谁会获胜",
+"How a match works": "比赛如何进行"
 }
 }
