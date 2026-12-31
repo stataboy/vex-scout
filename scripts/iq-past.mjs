@@ -19,6 +19,17 @@ export const summarize = () => {
   writeFileSync(path.join(OUT, "teams.json"), `${JSON.stringify(teams)}\n`);
 };
 if (process.argv.includes("--list")) { summarize(); process.exit(); }
+// --export: write the files of seasons whose download is already in iqpast.
+if (process.argv.includes("--export")) {
+  for (const f of readdirSync("iqpast").filter((f) => f.endsWith(".db"))) {
+    const years = f.slice(0, 7), db = createClient({ url: `file:iqpast/${f}` }), name = JSON.parse((await db.execute(`SELECT value FROM meta WHERE key='season'`)).rows[0].value).name;
+    for (const q of [`SELECT COUNT(*) n, SUM(synced_at IS NULL) unsynced, SUM(awards_at IS NULL) noawards FROM events`, `SELECT COUNT(*) n, SUM(score>0) scored FROM matches`]) console.log(years, (await db.execute(q)).rows[0]);
+    const saved = await exportIq(db, path.join(OUT, years), { past: years });
+    console.log(years, name, saved);
+    if (saved) writeFileSync(path.join(OUT, years, "season.json"), `${JSON.stringify({ name, years, ...saved })}\n`);
+  }
+  process.exit();
+}
 if (!key) throw new Error("No VEX_API_KEY.");
 if (existsSync("iq-past-paused.txt")) { console.log("On hold."); out({ changed: "", left: 0 }); process.exit(); }
 
