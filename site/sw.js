@@ -1,7 +1,7 @@
 // Lets VEX Scout open without internet. The page itself and small extra files come from the network when there is one, and from the saved copy when there is not.
 // The big result files (top, teams, matches, events, awards) are looked after by the page, which keeps them as one matching set.
 const SHELL = "vex-shell", CORE = /\/(top|teams|matches|events|awards)\.json$/, SKIP = /\/(live|video|weekly|recap|finals)\//;
-self.addEventListener("install", (e) => { self.skipWaiting(); e.waitUntil(caches.open(SHELL).then((c) => Promise.all(["./", "icon-192.png", "icon-180.png", "manifest.webmanifest", "past/seasons.json", "past/teams.json", "past/records.json", "records.json", "towns.json", "qr.js", "lang.json"].map((u) => c.add(u).catch(() => {}))))); });
+self.addEventListener("install", (e) => { self.skipWaiting(); e.waitUntil(caches.open(SHELL).then((c) => Promise.all(["./", "icon-192.png?v=2", "icon-180.png?v=2", "manifest.webmanifest", "past/seasons.json", "past/teams.json", "past/records.json", "records.json", "towns.json", "qr.js", "lang.json"].map((u) => c.add(u).catch(() => {}))))); });
 self.addEventListener("activate", (e) => e.waitUntil(self.clients.claim()));
 const wait = (ms) => new Promise((_, no) => setTimeout(no, ms));
 self.addEventListener("fetch", (e) => {
