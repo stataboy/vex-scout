@@ -483,7 +483,11 @@
 "The side with more points wins.": "Gana el lado con más puntos.",
 "Robots stack pins and cups on goals to score.": "Los robots apilan pines y copas en las metas para sumar puntos.",
 "They flip the toggles on the walls to their own color.": "Giran los interruptores de las paredes a su propio color.",
-"Robots that finish in the middle of the field earn extra points.": "Los robots que terminan en el centro del campo ganan puntos extra."
+"Robots that finish in the middle of the field earn extra points.": "Los robots que terminan en el centro del campo ganan puntos extra.",
+"Favored to win": "Favoritos para ganar",
+"Favored to win the event": "Favorito para ganar el evento",
+"All other teams": "Todos los demás equipos",
+"All teams add up to 100%": "Todos los equipos suman 100%"
 },
 "zh": {
 "More": "更多",
@@ -969,6 +973,10 @@
 "The side with more points wins.": "得分更高的一方获胜。",
 "Robots stack pins and cups on goals to score.": "机器人把销柱和杯子叠放在目标上得分。",
 "They flip the toggles on the walls to their own color.": "它们把场地边的拨杆翻到自己的颜色。",
-"Robots that finish in the middle of the field earn extra points.": "比赛结束时位于场地中央的机器人可获得额外分数。"
+"Robots that finish in the middle of the field earn extra points.": "比赛结束时位于场地中央的机器人可获得额外分数。",
+"Favored to win": "夺冠热门",
+"Favored to win the event": "夺冠可能",
+"All other teams": "其他所有队伍",
+"All teams add up to 100%": "所有队伍合计 100%"
 }
 }
