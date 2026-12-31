@@ -9,12 +9,25 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          path: out
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          path: m
+      - run: cd m && npm ci
+      - uses: actions/cache/restore@v4
+        id: a
+        with:
+          path: iqpast
+          key: vexiqpast-52796327288-1
+      - run: rm -rf m/iqpast; cp -r iqpast m/iqpast; ls -la m/iqpast; cd m && node scripts/iq-past.mjs --export; rm -rf ../iqpast
       - uses: actions/cache/restore@v4
         with:
-          path: iqdata
-          key: vexiq-none
-          restore-keys: vexiq-
+          path: iqpast
+          key: vexiqpast-52855266065-1
+      - run: rm -rf m/iqpast; cp -r iqpast m/iqpast; ls -la m/iqpast; cd m && node scripts/iq-past.mjs --export
       - run: |
-          mkdir -p iqt && cp iqdata/site/*.json iqt/ && ls -la iqt
+          rm -rf out/iqt out/past; cp -r m/site/iq/past out/past; cd out
           git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -f iqt && git commit -qm "Test data" && git push
+          git add -f past; git add -A; git commit -qm "Past seasons"; git push
