@@ -406,7 +406,22 @@
 "Minimize all": "Minimizar todo",
 "Open all": "Abrir todo",
 "Elementary school": "Primaria",
-"Open VEX IQ": "Abrir VEX IQ"
+"Open VEX IQ": "Abrir VEX IQ",
+"Streams and videos": "Transmisiones y videos",
+"Livestreams and weekly recaps": "Transmisiones y resúmenes semanales",
+"Past seasons": "Temporadas anteriores",
+"Back to 2013": "Desde 2013",
+"Teams you follow": "Equipos que sigues",
+"Elementary and middle school": "Primaria y secundaria",
+"More about this team": "Más sobre este equipo",
+"About": "Acerca de",
+"About this site": "Acerca de este sitio",
+"About VEX Scout": "Acerca de VEX Scout",
+"Events near me": "Eventos cerca de mí",
+"Difficulty of the team’s region": "Dificultad de la región del equipo",
+"Stream": "Transmisión",
+"Watch": "Ver",
+"Not run by VEX Robotics.": "No lo administra VEX Robotics."
 },
 "zh": {
 "More": "更多",
@@ -815,6 +830,21 @@
 "Minimize all": "全部收起",
 "Open all": "全部展开",
 "Elementary school": "小学",
-"Open VEX IQ": "打开 VEX IQ"
+"Open VEX IQ": "打开 VEX IQ",
+"Streams and videos": "直播与视频",
+"Livestreams and weekly recaps": "直播与每周回顾",
+"Past seasons": "往届赛季",
+"Back to 2013": "自 2013 年",
+"Teams you follow": "你关注的队伍",
+"Elementary and middle school": "小学与初中",
+"More about this team": "更多信息",
+"About": "关于",
+"About this site": "关于本站",
+"About VEX Scout": "关于 VEX Scout",
+"Events near me": "我附近的赛事",
+"Difficulty of the team’s region": "队伍所在赛区的难度",
+"Stream": "直播",
+"Watch": "观看",
+"Not run by VEX Robotics.": "非 VEX Robotics 官方网站。"
 }
 }

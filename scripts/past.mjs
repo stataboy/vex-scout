@@ -12,13 +12,13 @@ import { exportSite } from "../lib/export.js";
 import { applyPastFixes } from "../lib/past-fixes.js";
 import { addDifficulty } from "../lib/difficulty.js";
 import { hasFiles, seasonRecords } from "../lib/records.js";
-import { addWorlds, isRanked, scoreRow } from "../lib/worlds.js";
+import { addWorlds, isRanked, pickTop, scorer } from "../lib/worlds.js";
 
 const OUT = "site/past", V5RC = 1, VURC = 4, DAY = 864e5;
 const want = Number(process.env.SEASONS || 3), until = Date.now() + Number(process.env.TIME_LIMIT_MINUTES || 300) * 60_000;
 const read = (f) => JSON.parse(readFileSync(f, "utf8"));
 if (process.argv.includes("--recount")) { // after a change to the formula: work the saved seasons out again, without VEX
-  for (const d of readdirSync(OUT)) if (existsSync(path.join(OUT, d, "season.json"))) console.log(d, "teams with Worlds wins:", addWorlds(path.join(OUT, d)), "region fixes:", applyPastFixes(path.join(OUT, d), d), "regions rated:", addDifficulty(path.join(OUT, d)), existsSync(path.join(OUT, d, "vexu", "teams.json")) ? addDifficulty(path.join(OUT, d, "vexu"), { vexu: true }) : "");
+  for (const d of readdirSync(OUT)) if (existsSync(path.join(OUT, d, "season.json"))) console.log(d, "teams with Worlds wins:", addWorlds(path.join(OUT, d)), "region fixes:", applyPastFixes(path.join(OUT, d), d), "regions rated:", addDifficulty(path.join(OUT, d)), pickTop(path.join(OUT, d)) ?? "", existsSync(path.join(OUT, d, "vexu", "teams.json")) ? addDifficulty(path.join(OUT, d, "vexu"), { vexu: true }) : "");
   summarize();
   process.exit();
 }
@@ -113,6 +113,7 @@ async function download(s, vexu = false) {
   if (!vexu) {
     applyPastFixes(dir, s.years);
     addDifficulty(dir); // again, now that every team is in its place
+    pickTop(dir);
     note(s, { game: s.game, teams: n.teams, events: n.events, matches: n.matches, levels: 1 });
   }
   console.log(`Saved ${label}:`, n);
@@ -135,8 +136,8 @@ export function summarize(out = OUT) {
   list.forEach(({ years }, at) => {
     const [info, ...teams] = read(path.join(out, years, "teams.json")), won = new Map();
     for (const [, l] of read(path.join(out, years, "awards.json")).slice(1)) for (const [, , winners] of l) for (const k of winners) if (typeof k === "number") won.set(k, (won.get(k) ?? 0) + 1);
-    const rank = new Map(); // each level is ranked by itself
-    for (const ms of info.levels ? [0, 1] : [0]) teams.filter((t) => t[5] === ms && isRanked(t.with(5, 0), info.min)).map((t) => [t[0], scoreRow(t)]).sort((a, b) => b[1] - a[1]).forEach(([n], i) => rank.set(n, i + 1));
+    const score = scorer(info), rank = new Map(); // each level is ranked by itself
+    for (const ms of info.levels ? [0, 1] : [0]) teams.filter((t) => t[5] === ms && isRanked(t.with(5, 0), info.min)).map((t) => [t[0], score(t)]).sort((a, b) => b[1] - a[1]).forEach(([n], i) => rank.set(n, i + 1));
     teams.forEach((t, i) => { if (t[6] + t[7] + t[8] || t[11] || won.get(i)) (all[t[0].toUpperCase()] ??= []).push([at, t[6], t[7], t[8], rank.get(t[0]) ?? 0, t[11], won.get(i) ?? 0]); });
   });
   writeFileSync(path.join(out, "records.json"), `[\n${list.filter((s) => hasFiles(path.join(out, s.years))).map((s) => JSON.stringify({ years: s.years, game: s.game, ...seasonRecords(path.join(out, s.years)) })).join(",\n")}\n]\n`);

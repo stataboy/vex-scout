@@ -5,7 +5,7 @@ import { spawn, spawnSync } from "node:child_process";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { chromium } from "playwright-core";
-import { isRanked, scoreRow } from "../lib/worlds.js";
+import { isRanked, scorer } from "../lib/worlds.js";
 import { climbers } from "../lib/iq.js";
 
 // PROGRAM=iq makes the VEX IQ one.
@@ -63,7 +63,7 @@ return {
   hs: get(false), ms: get(true),
   high: { score: best.score, teams: best.teams, red: best.red, event: short(best.m.e[0]) },
   wins: champions.map(({ r, win }) => ({ event: short(r[1]), teams: side(win).slice(0, 3) })),
-  top: T.filter((t) => isRanked(t.row, info.min)).map((t) => ({ number: t.number, name: t.name, where: t.where, score: scoreRow(t.row) })).sort((a, b) => b.score - a.score).slice(0, 5),
+  top: T.filter((t) => isRanked(t.row, info.min)).map((t) => ({ number: t.number, name: t.name, where: t.where, score: scorer(info)(t.row) })).sort((a, b) => b.score - a.score).slice(0, 5),
   next: next.map((r) => ({ date: nice(r[2], { month: "short", day: "numeric" }), name: short(r[1]), where: [r[4], r[5] || r[6]].filter(Boolean).join(", ") })),
 };
 }

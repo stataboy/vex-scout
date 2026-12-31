@@ -163,7 +163,12 @@
 "Watch": "Ver",
 "Results": "Resultados",
 "Back to the event": "Volver al evento",
-"Name": "Nombre"
+"Name": "Nombre",
+"Middle school rankings": "Clasificación de secundaria",
+"Elementary rankings": "Clasificación de primaria",
+"Every teamwork match": "Todos los partidos en equipo",
+"How a match works": "Cómo funciona un partido",
+"High school, middle school and college": "Preparatoria, secundaria y universidad"
 },
 "zh": {
 "Records": "纪录",
@@ -329,6 +334,11 @@
 "Watch": "观看",
 "Results": "成绩",
 "Back to the event": "返回赛事",
-"Name": "名称"
+"Name": "名称",
+"Middle school rankings": "初中排名",
+"Elementary rankings": "小学排名",
+"Every teamwork match": "所有协作赛",
+"How a match works": "比赛如何进行",
+"High school, middle school and college": "高中、初中与大学"
 }
 }
