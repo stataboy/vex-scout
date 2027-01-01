@@ -1,28 +1,40 @@
 name: Past skills runs
+# Adds the driver and autonomous runs behind each combined score to the past seasons, one season per run, then stops for good.
 on:
   workflow_dispatch:
+    inputs:
+      round:
+        description: Leave this alone (counts restarts)
+        default: "1"
 permissions:
   contents: write
+  actions: write
+concurrency:
+  group: past-runs
+  cancel-in-progress: false
 jobs:
   runs:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 150
+    env:
+      GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
       - run: npm ci
-      - uses: actions/cache/restore@v4
-        with:
-          path: data
-          key: vex-past-${{ github.run_id }}
-          restore-keys: vex-past-
-      - run: ls -la data || true
-      - run: node scripts/past-runs.mjs
+      - id: runs
+        run: node scripts/past-runs.mjs
+        env:
+          VEX_API_KEY: ${{ secrets.VEX_API_KEY }}
       - run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add site/past
-          git commit -m "Show the skills runs behind each combined score in past seasons" || exit 0
-          git pull --rebase && git push
+          git diff --cached --quiet && exit 0
+          git commit -m "Show the skills runs behind each combined score in a past season"
+          for i in 1 2 3 4 5; do git pull --rebase && git push && break; sleep 10; done
+          gh workflow run update.yml --ref main
+      - if: steps.runs.outputs.left > 0 && fromJSON(inputs.round) < 40
+        run: gh workflow run past-runs.yml --ref main -f round=$(( ${{ fromJSON(inputs.round) }} + 1 ))
