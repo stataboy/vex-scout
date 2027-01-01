@@ -494,7 +494,18 @@
 "Favored to win": "Favoritos para ganar",
 "Favored to win the event": "Favorito para ganar el evento",
 "All other teams": "Todos los demás equipos",
-"All teams add up to 100%": "Todos los equipos suman 100%"
+"All teams add up to 100%": "Todos los equipos suman 100%",
+"Live events": "Eventos en vivo",
+"Playing now": "Jugando ahora",
+"Next events": "Próximos eventos",
+"Matches played": "Partidos jugados",
+"Status": "Estado",
+"Starts again": "Continúa",
+"Starts": "Empieza",
+"Events being played right now, with scores as they come in. This page updates by itself. Times are in your time zone.": "Eventos que se juegan ahora mismo, con los resultados al momento. Esta página se actualiza sola. Las horas son de tu zona horaria.",
+"No matches are being played at this moment. The events below start again soon.": "Ahora mismo no se juega ningún partido. Los eventos de abajo continúan pronto.",
+"No events are being played at this moment.": "Ahora mismo no se juega ningún evento.",
+"On today, no matches right now": "Hoy, sin partidos ahora mismo"
 },
 "zh": {
 "More": "更多",
@@ -991,6 +1002,17 @@
 "Favored to win": "夺冠热门",
 "Favored to win the event": "夺冠可能",
 "All other teams": "其他所有队伍",
-"All teams add up to 100%": "所有队伍合计 100%"
+"All teams add up to 100%": "所有队伍合计 100%",
+"Live events": "正在进行的赛事",
+"Playing now": "正在比赛",
+"Next events": "接下来的赛事",
+"Matches played": "已进行比赛",
+"Status": "状态",
+"Starts again": "继续时间",
+"Starts": "开始时间",
+"Events being played right now, with scores as they come in. This page updates by itself. Times are in your time zone.": "正在进行的赛事，比分实时更新。本页自动刷新，时间为你所在时区。",
+"No matches are being played at this moment. The events below start again soon.": "目前没有正在进行的比赛。下面的赛事稍后继续。",
+"No events are being played at this moment.": "目前没有正在进行的赛事。",
+"On today, no matches right now": "今天有赛事，目前没有比赛"
 }
 }

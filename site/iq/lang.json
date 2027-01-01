@@ -171,7 +171,19 @@
 "High school, middle school and college": "Preparatoria, secundaria y universidad",
 "Scout any VEX IQ team": "Explora cualquier equipo de VEX IQ",
 "Top middle school teams": "Mejores equipos de secundaria",
-"Top elementary teams": "Mejores equipos de primaria"
+"Top elementary teams": "Mejores equipos de primaria",
+"Live events": "Eventos en vivo",
+"Playing now": "Jugando ahora",
+"Next events": "Próximos eventos",
+"Matches played": "Partidos jugados",
+"Status": "Estado",
+"Starts again": "Continúa",
+"Starts": "Empieza",
+"Events being played right now, with scores as they come in. This page updates by itself. Times are in your time zone.": "Eventos que se juegan ahora mismo, con los resultados al momento. Esta página se actualiza sola. Las horas son de tu zona horaria.",
+"No matches are being played at this moment. The events below start again soon.": "Ahora mismo no se juega ningún partido. Los eventos de abajo continúan pronto.",
+"No events are being played at this moment.": "Ahora mismo no se juega ningún evento.",
+"Live": "En vivo",
+"On today, no matches right now": "Hoy, sin partidos ahora mismo"
 },
 "zh": {
 "Records": "纪录",
@@ -345,6 +357,18 @@
 "High school, middle school and college": "高中、初中与大学",
 "Scout any VEX IQ team": "查找任意 VEX IQ 队伍",
 "Top middle school teams": "顶尖初中队伍",
-"Top elementary teams": "顶尖小学队伍"
+"Top elementary teams": "顶尖小学队伍",
+"Live events": "正在进行的赛事",
+"Playing now": "正在比赛",
+"Next events": "接下来的赛事",
+"Matches played": "已进行比赛",
+"Status": "状态",
+"Starts again": "继续时间",
+"Starts": "开始时间",
+"Events being played right now, with scores as they come in. This page updates by itself. Times are in your time zone.": "正在进行的赛事，比分实时更新。本页自动刷新，时间为你所在时区。",
+"No matches are being played at this moment. The events below start again soon.": "目前没有正在进行的比赛。下面的赛事稍后继续。",
+"No events are being played at this moment.": "目前没有正在进行的赛事。",
+"Live": "直播中",
+"On today, no matches right now": "今天有赛事，目前没有比赛"
 }
 }
