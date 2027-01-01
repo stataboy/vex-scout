@@ -330,7 +330,7 @@ function toWin(e,soon,live){const d=hardOf(e);if(!d)return'';const x=hardness().
 // Events being played. LIVE is the site's own list of events with matches about now (live/index.json). Match times say whether an event is on a break until later.
 let LIVE=null,wantedL;const needLive=()=>{wantedL??=get('live/index.json').then(x=>{LIVE??=x.events}).catch(()=>{LIVE??={}}).then(()=>{if(/^#events/.test(location.hash))refresh()})};
 const startsAt=t=>{const x=new Date(t),s=x.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});return x.toLocaleDateString('en-CA')===today()?s:x.toLocaleDateString([],{weekday:'long'})+' '+s};
-function liveState(e){const now=Date.now(),MIN=6e4,times=e.sched.map(m=>+m.at),soon=times.some(t=>t>now-90*MIN&&t<now+90*MIN),next=Math.min(...times.filter(t=>t>now)),cast=watches(e)[0]?.[2]==='live',day=e.start<=today()&&e.end>=today()&&Date.parse(e.end)-Date.parse(e.start)<5*864e5;
+function liveState(e){const now=Date.now(),MIN=6e4,times=e.sched.map(m=>+m.at),begun=M?.some(m=>m.e.sku===e.sku),soon=times.some(t=>t>now-90*MIN&&t<now+(begun?15:0)*MIN),next=Math.min(...times.filter(t=>t>now)),cast=watches(e)[0]?.[2]==='live',day=e.start<=today()&&e.end>=today()&&Date.parse(e.end)-Date.parse(e.start)<5*864e5;
  if(soon||cast)return{on:1};if(!day&&!LIVE?.[e.sku])return null;if(next<Infinity)return{on:0,next};
  const got=M?.filter(m=>m.e.sku===e.sku)||[];if(got.some(m=>m.round===5))return null;return{on:got.length&&LIVE?.[e.sku]?1:0}}
 const liveEvents=()=>(E||[]).map(e=>({e,s:liveState(e)})).filter(x=>x.s).sort((a,b)=>b.s.on-a.s.on||(a.s.next||9e15)-(b.s.next||9e15)||b.e.sig-a.e.sig);

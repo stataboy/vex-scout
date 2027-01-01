@@ -173,7 +173,7 @@ if(LANG!=='en'){document.documentElement.lang=LANG;Promise.all(['../lang.json','
 
 // ---------- Live events: match times say whether an event is being played or on a break until later ----------
 const liveState=(e,l)=>{const now=Date.now(),MIN=6e4,times=l.filter(m=>!m.score&&m.at).map(m=>Date.parse(m.at)),next=Math.min(...times.filter(t=>t>now)),d=today();
- if(times.some(t=>t>now-90*MIN&&t<now+90*MIN))return{on:1};if(!(e.start<=d&&e.end>=d&&Date.parse(e.end)-Date.parse(e.start)<5*864e5))return null;
+ if(times.some(t=>t>now-90*MIN&&t<now+(l.some(m=>m.score)?15:0)*MIN))return{on:1};if(!(e.start<=d&&e.end>=d&&Date.parse(e.end)-Date.parse(e.start)<5*864e5))return null;
  if(next<Infinity)return{on:0,next};return l.some(m=>m.score&&m.round>2)?null:{on:0}};
 async function liveList(){await needMatches();const of=new Map();for(const m of M){if(!of.has(m.e))of.set(m.e,[]);of.get(m.e).push(m)}return E.map(e=>({e,l:of.get(e)||[]})).map(x=>({...x,s:liveState(x.e,x.l)})).filter(x=>x.s).sort((a,b)=>b.s.on-a.s.on||(a.s.next||9e15)-(b.s.next||9e15))}
 const startsAt=t=>{const x=new Date(t),s=x.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});return x.toLocaleDateString('en-CA')===today()?s:x.toLocaleDateString([],{weekday:'long'})+' '+s};
