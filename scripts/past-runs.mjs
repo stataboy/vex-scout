@@ -1,47 +1,39 @@
-// Adds the runs behind each best combined skills score to the finished seasons (see lib/skill-runs.js).
-// Downloads only the skills scores, one season at a time; past-runs.yml saves each one and starts the next.
-import { appendFileSync, existsSync, readFileSync, writeFileSync } from "node:fs";
+// Finished seasons: looks up, one by one, the teams whose driver and autonomous scores still do not add up to the combined score
+// (a number that belonged to two teams). The rest was filled in by the earlier version of this script (2027-01-01).
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { vexClient } from "../lib/vex.js";
-import { fetchEvents } from "../lib/sync.js";
-import { bestRuns } from "../lib/skill-runs.js";
 import { pickTop } from "../lib/worlds.js";
 
 const key = process.env.VEX_API_KEY?.trim();
 if (!key) throw new Error("There is no VEX_API_KEY secret.");
-// The live update shares the key and comes first: slower while an event is being played.
-let gapNow = 1300, looked = 0;
-const gap = async () => {
-  if (Date.now() - looked > 60_000) {
-    looked = Date.now();
-    try {
-      const x = await (await fetch(`https://stataboy.github.io/vex-scout/live/index.json?t=${looked}`, { signal: AbortSignal.timeout(8000) })).json();
-      gapNow = Object.keys(x.events).length && looked - Date.parse(x.updated) < 20 * 60_000 ? 1600 : 750;
-    } catch { gapNow = 1300; }
-  }
-  return gapNow;
-};
-const api = vexClient({ key, gap }), read = (f) => JSON.parse(readFileSync(f, "utf8"));
-const NOT_PLAYED = new Set(["RE-VRC-19-8378", "RE-VRC-19-8379", "RE-VEXU-19-8380"]);
-const ids = new Map();
+const api = vexClient({ key, gap: () => 1200 }), read = (f) => JSON.parse(readFileSync(f, "utf8")), ids = new Map();
 for (const [program, sub] of [[1, ""], [4, "vexu/"]]) for (const s of await api.list("/seasons", { "program[]": program })) {
   const y = /(20\d\d)\D+(?:20)?(\d\d)\b/.exec(s.name);
-  ids.set(sub + `${y?.[1] ?? s.years_start}-${y?.[2] ?? String(s.years_end).slice(2)}`, s.id);
+  ids.set(sub + `${y?.[1] ?? s.years_start}-${y?.[2] ?? String(s.years_end).slice(2)}`, [s.id, program]);
 }
-const jobs = read("site/past/seasons.json").flatMap((s) => [[s.years, ""], [s.years, "vexu/"]]).map(([years, sub]) => ({ years, sub, id: ids.get(sub + years), dir: `site/past/${years}/${sub}` }))
-  .filter((j) => j.id && existsSync(j.dir + "teams.json") && !read(j.dir + "teams.json")[0].runs);
-const job = jobs[0];
-if (job) {
-  const events = (await fetchEvents(api, job.id)).filter((e) => !NOT_PLAYED.has(e.sku)), rows = [];
-  let failed = 0;
-  for (const e of events) {
-    try { for (const s of await api.list(`/events/${e.id}/skills`)) if (s.team && ["driver", "programming"].includes(s.type)) rows.push({ event_id: e.id, team_id: s.team.id, number: s.team.name, type: s.type, score: s.score ?? 0 }); }
-    catch (x) { if (x.limited) throw x; failed++; }
+for (const { years } of read("site/past/seasons.json")) for (const sub of ["", "vexu/"]) {
+  const dir = `site/past/${years}/${sub}`, f = dir + "teams.json", [season, program] = ids.get(sub + years) ?? [];
+  if (!season || !existsSync(f)) continue;
+  const [info, ...teams] = read(f), runs = info.runs ?? {}, pair = (t) => runs[`${t[0]}#${t[11]}`] ?? runs[t[0]] ?? [t[9], t[10]];
+  const bad = teams.filter((t) => pair(t)[0] + pair(t)[1] !== t[11]);
+  let right = 0;
+  for (const t of bad) {
+    const found = [];
+    for (const x of await api.list("/teams", { "number[]": t[0], "program[]": program })) {
+      const at = new Map();
+      for (const s of await api.list(`/teams/${x.id}/skills`, { "season[]": season })) {
+        const r = at.get(s.event.id) ?? [0, 0], i = s.type === "driver" ? 0 : s.type === "programming" ? 1 : -1;
+        if (i >= 0) { r[i] = Math.max(r[i], s.score ?? 0); at.set(s.event.id, r); }
+      }
+      found.push({ id: x.id, l: [...at.values()] });
+    }
+    const all = found.flatMap((x) => x.l), hit = all.filter((r) => r[0] + r[1] === t[11] && r[0] <= t[9] && r[1] <= t[10]).sort((a, b) => b[1] - a[1])[0];
+    if (hit) { runs[`${t[0]}#${t[11]}`] = hit; right++; }
+    else console.log("LEFT", years, sub, t[0], t[9], t[10], t[11], JSON.stringify(found));
   }
-  const [info, ...teams] = read(job.dir + "teams.json"), runs = bestRuns(rows), off = teams.filter((t) => t[9] + t[10] !== t[11]);
-  info.runs = Object.fromEntries(off.filter((t) => runs[t[0]] && runs[t[0]][0] + runs[t[0]][1] === t[11]).map((t) => [t[0], runs[t[0]]]));
-  console.log("RESULT", job.years, job.sub, "events:", events.length, "failed:", failed, "did not add up:", off.length, "put right:", Object.keys(info.runs).length);
-  if (failed > 0.02 * events.length) throw new Error("Too many events are missing.");
-  writeFileSync(job.dir + "teams.json", `[\n${[info, ...teams].map((r) => JSON.stringify(r)).join(",\n")}\n]\n`);
-  if (!job.sub) pickTop(job.dir);
+  console.log("RESULT", years, sub, "looked up:", bad.length, "put right:", right);
+  if (!right) continue;
+  info.runs = runs;
+  writeFileSync(f, `[\n${[info, ...teams].map((r) => JSON.stringify(r)).join(",\n")}\n]\n`);
+  if (!sub) pickTop(dir);
 }
-if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, `left=${Math.max(0, jobs.length - 1)}\n`);
